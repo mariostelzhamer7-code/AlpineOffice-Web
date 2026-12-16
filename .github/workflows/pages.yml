@@ -1,4 +1,4 @@
-name: AlpineOffice Web veröffentlichen
+name: AlpineOffice Web verÃ¶ffentlichen
 on:
   push:
     branches: [main]
@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          base64 --decode build.b64.txt > build.zip
+          cat office-build-*.txt | base64 --decode > build.zip
           python3 -m zipfile -t build.zip
           python3 -m zipfile -e build.zip site
           test -f site/dist/index.html
