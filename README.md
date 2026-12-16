@@ -1,2 +1,3 @@
-# AlpineOffice-Web
-Öffentliche Web-App von AlpineOffice Professional Plus
+# AlpineOffice Web
+
+Öffentliche Web-App von AlpineOffice.
