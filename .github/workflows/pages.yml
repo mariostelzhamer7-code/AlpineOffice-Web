@@ -20,6 +20,38 @@ jobs:
           python3 -m zipfile -e build.zip site
           test -f site/dist/index.html
           test -f site/dist/sw.js
+          python3 -m pip install Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          import json, re
+          root = Path("site/dist")
+          for size in (180, 192, 512):
+              p = root / "assets" / f"icon-{size}.png"
+              im = Image.open(p).convert("RGBA")
+              assert im.size == (size, size)
+              mask = Image.new("L", (size * 4, size * 4), 0)
+              ImageDraw.Draw(mask).rounded_rectangle((0, 0, size * 4 - 1, size * 4 - 1), radius=round(size * 4 * 0.20), fill=255)
+              im.putalpha(mask.resize(im.size, Image.Resampling.LANCZOS))
+              im.save(p)
+              im.save(p.with_name(f"icon-{size}-v2.png"))
+          manifest = root / "manifest.webmanifest"
+          data = json.loads(manifest.read_text(encoding="utf-8"))
+          for icon in data["icons"]:
+              icon["src"] = icon["src"].replace(".png", "-v2.png")
+              icon["purpose"] = "any"
+          manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+          index = root / "index.html"
+          html = index.read_text(encoding="utf-8")
+          html = re.sub(r"icon-(180|192|512)\.png", r"icon-\1-v2.png", html)
+          index.write_text(html, encoding="utf-8")
+          sw = root / "sw.js"
+          data = sw.read_text(encoding="utf-8")
+          data = re.sub(r"const cacheName = prefix \+ '[^']+';", "const cacheName = prefix + 'icon-fix-0110-v2';", data)
+          for size in (180, 192, 512):
+              data = data.replace(f'"assets/icon-{size}.png"', f'"assets/icon-{size}.png","assets/icon-{size}-v2.png"')
+          sw.write_text(data, encoding="utf-8")
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
