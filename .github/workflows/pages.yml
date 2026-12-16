@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cat office-v0111-0.txt office-v0111-1.txt | base64 --decode > build.zip
+          cat office-v0112-0.txt office-v0112-1.txt | base64 --decode > build.zip
           python3 -m zipfile -t build.zip
           python3 -m zipfile -e build.zip site
           test -f site/dist/index.html
