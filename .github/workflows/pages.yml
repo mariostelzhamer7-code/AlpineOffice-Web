@@ -30,26 +30,37 @@ jobs:
               p = root / "assets" / f"icon-{size}.png"
               im = Image.open(p).convert("RGBA")
               assert im.size == (size, size)
-              mask = Image.new("L", (size * 4, size * 4), 0)
-              ImageDraw.Draw(mask).rounded_rectangle((0, 0, size * 4 - 1, size * 4 - 1), radius=round(size * 4 * 0.20), fill=255)
-              im.putalpha(mask.resize(im.size, Image.Resampling.LANCZOS))
+              # Remove the black matte attached to the exterior, not dark blue logo details.
+              matte = im.convert("RGB")
+              for xy in ((0, 0), (size-1, 0), (0, size-1), (size-1, size-1)):
+                  ImageDraw.floodfill(matte, xy, (255, 0, 255), thresh=35)
+              alpha = Image.new("L", im.size)
+              alpha.putdata([0 if px == (255, 0, 255) else 255 for px in matte.getdata()])
+              # Fit the mask to the measured original logo silhouette, including its inset.
+              bounds = [(0,256,256),(6,256,256),(8,160,372),(10,120,394),(15,95,416),(20,82,429),(30,64,447),(40,51,460),(50,41,470),(60,32,478),(70,25,485),(80,19,490),(90,14,495),(100,11,498),(110,8,501),(120,6,502),(128,5,503),(150,4,504),(200,4,505),(350,4,505),(400,8,501),(410,10,499),(420,13,496),(430,17,492),(440,23,486),(450,29,480),(460,37,473),(470,46,464),(480,57,453),(490,71,438),(500,93,417),(505,113,397),(509,256,256),(512,256,256)]
+              mask = Image.new("L", (size*4, size*4), 0)
+              factor = size*4/512
+              points = [(round(l*factor),round(y*factor)) for y,l,r in bounds] + [(round(r*factor),round(y*factor)) for y,l,r in reversed(bounds)]
+              ImageDraw.Draw(mask).polygon(points, fill=255)
+              from PIL import ImageChops
+              im.putalpha(ImageChops.multiply(alpha, mask.resize(im.size, Image.Resampling.LANCZOS)))
               im.save(p)
-              im.save(p.with_name(f"icon-{size}-v2.png"))
+              im.save(p.with_name(f"icon-{size}-v3.png"))
           manifest = root / "manifest.webmanifest"
           data = json.loads(manifest.read_text(encoding="utf-8"))
           for icon in data["icons"]:
-              icon["src"] = icon["src"].replace(".png", "-v2.png")
+              icon["src"] = icon["src"].replace(".png", "-v3.png")
               icon["purpose"] = "any"
           manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
           index = root / "index.html"
           html = index.read_text(encoding="utf-8")
-          html = re.sub(r"icon-(180|192|512)\.png", r"icon-\1-v2.png", html)
+          html = re.sub(r"icon-(180|192|512)\.png", r"icon-\1-v3.png", html)
           index.write_text(html, encoding="utf-8")
           sw = root / "sw.js"
           data = sw.read_text(encoding="utf-8")
-          data = re.sub(r"const cacheName = prefix \+ '[^']+';", "const cacheName = prefix + 'icon-fix-0110-v2';", data)
+          data = re.sub(r"const cacheName = prefix \+ '[^']+';", "const cacheName = prefix + 'icon-fix-0110-v3';", data)
           for size in (180, 192, 512):
-              data = data.replace(f'"assets/icon-{size}.png"', f'"assets/icon-{size}.png","assets/icon-{size}-v2.png"')
+              data = data.replace(f'"assets/icon-{size}.png"', f'"assets/icon-{size}.png","assets/icon-{size}-v3.png"')
           sw.write_text(data, encoding="utf-8")
           PY
       - uses: actions/upload-pages-artifact@v3
