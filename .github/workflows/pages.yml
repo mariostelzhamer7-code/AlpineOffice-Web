@@ -62,6 +62,44 @@ jobs:
           for size in (180, 192, 512):
               data = data.replace(f'"assets/icon-{size}.png"', f'"assets/icon-{size}.png","assets/icon-{size}-v3.png"')
           sw.write_text(data, encoding="utf-8")
+          # Windows/Chrome may flatten transparent icons onto black. Use a full-bleed
+          # RGB icon for installation while retaining the transparent original artwork.
+          for size in (180, 192, 512):
+              src = root / "assets" / f"icon-{size}-v3.png"
+              im = Image.open(src).convert("RGBA")
+              # Extend the actual blue edge colours into the transparent corners.
+              edges = {}
+              for y in range(size):
+                  xs = [x for x in range(size) if im.getpixel((x,y))[3] >= 250]
+                  if xs:
+                      edges[y] = (im.getpixel((xs[0],y))[:3], im.getpixel((xs[-1],y))[:3], xs[0], xs[-1])
+              bg = Image.new("RGB", im.size)
+              for y in range(size):
+                  row = y if y in edges else min(edges, key=lambda yy: abs(yy-y))
+                  left, right, lo, hi = edges[row]
+                  for x in range(size):
+                      t = max(0, min(1, (x-lo)/max(1,hi-lo)))
+                      bg.putpixel((x,y), tuple(round(a+(b-a)*t) for a,b in zip(left,right)))
+              bg.paste(im, (0,0), im.getchannel("A"))
+              dst = root / "assets" / f"icon-{size}-desktop-v4.png"
+              bg.save(dst)
+              assert Image.open(dst).mode == "RGB"
+              assert all(max(bg.getpixel(xy)) > 35 for xy in ((0,0),(size-1,0),(0,size-1),(size-1,size-1)))
+          manifest = root / "manifest.webmanifest"
+          data = json.loads(manifest.read_text(encoding="utf-8"))
+          for icon in data["icons"]:
+              icon["src"] = icon["src"].replace("-v3.png","-desktop-v4.png")
+          manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+          (root / "manifest-v4.webmanifest").write_text(manifest.read_text(encoding="utf-8"), encoding="utf-8")
+          index = root / "index.html"
+          html = index.read_text(encoding="utf-8").replace("-v3.png","-desktop-v4.png").replace('href="./manifest.webmanifest"','href="./manifest-v4.webmanifest"')
+          index.write_text(html, encoding="utf-8")
+          sw = root / "sw.js"
+          data = sw.read_text(encoding="utf-8").replace("icon-fix-0110-v3","icon-fix-0110-v4")
+          data = data.replace('"manifest.webmanifest"','"manifest.webmanifest","manifest-v4.webmanifest"')
+          for size in (180,192,512):
+              data = data.replace(f'"assets/icon-{size}-v3.png"',f'"assets/icon-{size}-v3.png","assets/icon-{size}-desktop-v4.png"')
+          sw.write_text(data, encoding="utf-8")
           PY
       - uses: actions/upload-pages-artifact@v3
         with:
