@@ -1,0 +1,15 @@
+/* Avoid splitting command labels and clipping the font-size unit. */
+@media screen {
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group[data-group=Zwischenablage] .start-tool-stack:not(:has(.start-tool-main)) {
+    width: 108px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group[data-group=Zwischenablage] .start-tool-label {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-font-line:first-child select:nth-child(2) {
+    width: 74px;
+    min-inline-size: 74px;
+    padding-inline: 5px 18px;
+  }
+}
