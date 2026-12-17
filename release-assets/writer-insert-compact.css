@@ -1,0 +1,118 @@
+/* Compact Insert ribbon. Existing commands and handlers remain unchanged. */
+@media screen {
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] {
+    --insert-row: 34px;
+    --insert-label: 18px;
+    background: color-mix(in srgb,var(--module) 3%,var(--surface));
+    flex-wrap: nowrap;
+    align-items: stretch;
+    overflow-x: auto;
+    gap: 0;
+    padding: 4px 5px 3px;
+    min-height: 0;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] > .writer-group {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 0 6px 1px;
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .writer-group-controls {
+    display: grid;
+    grid-auto-rows: var(--insert-row);
+    grid-template-columns: max-content;
+    align-items: stretch;
+    align-content: start;
+    max-width: none;
+    gap: 2px 3px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .writer-group-label {
+    font-size: 11px;
+    line-height: var(--insert-label);
+    min-height: var(--insert-label);
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .writer-tile {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    min-width: 0;
+    max-width: none;
+    min-height: var(--insert-row);
+    padding: 2px 5px;
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .writer-tile-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 19px;
+    font-size: 17px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Tabellen"] .writer-group-controls {
+    grid-template-columns: 76px max-content max-content;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Tabellen"] .writer-tile:first-child {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Medien und Links"] .writer-group-controls {
+    grid-template-columns: 74px max-content;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Medien und Links"] .writer-tile:nth-child(2) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Medien und Links"] .writer-tile:first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Medien und Links"] .writer-tile:last-child {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Kopf- und Fußzeile"] .writer-tile {
+    grid-row: 1 / span 2;
+    width: 106px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] :is([data-group="Tabellen"] .writer-tile:first-child,[data-group="Medien und Links"] .writer-tile:nth-child(2),[data-group="Kopf- und Fußzeile"] .writer-tile) {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    white-space: normal;
+    gap: 3px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] :is([data-group="Tabellen"] .writer-tile:first-child,[data-group="Medien und Links"] .writer-tile:nth-child(2),[data-group="Kopf- und Fußzeile"] .writer-tile) .writer-tile-icon {
+    flex: 0 0 auto;
+    font-size: 25px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Zeichen"] .writer-group-controls {
+    grid-template-columns: max-content max-content;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] > .writer-ribbon-display {
+    width: 24px;
+    min-height: var(--insert-label);
+    margin-inline-start: auto;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .writer-tile:focus-visible {
+    outline: 2px solid var(--module);
+    outline-offset: -2px;
+  }
+}
+@media screen and (pointer:coarse) {
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] {
+    --insert-row: 42px;
+    --insert-label: 24px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .writer-tile {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] > .writer-ribbon-display {
+    width: 32px;
+  }
+}

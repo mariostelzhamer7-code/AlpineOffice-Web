@@ -23,6 +23,7 @@ jobs:
           python3 release-assets/apply-0118.py site/dist release-assets/alpen-clean.webp
           python3 release-assets/apply-0119.py site/dist release-assets/writer-start-compact.css
           python3 release-assets/apply-0120.py site/dist release-assets/writer-start-polish.css
+          python3 release-assets/apply-0121.py site/dist release-assets/writer-insert-compact.css
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
