@@ -39,6 +39,7 @@ jobs:
           python3 release-assets/apply-0134.py site/dist
           python3 release-assets/apply-0135.py site/dist
           python3 release-assets/apply-0136.py site/dist
+          python3 release-assets/apply-0137.py site/dist release-assets
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
