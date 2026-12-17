@@ -24,6 +24,7 @@ jobs:
           python3 release-assets/apply-0119.py site/dist release-assets/writer-start-compact.css
           python3 release-assets/apply-0120.py site/dist release-assets/writer-start-polish.css
           python3 release-assets/apply-0121.py site/dist release-assets/writer-insert-compact.css
+          python3 release-assets/apply-0122.py site/dist release-assets/writer-ribbon-design.css release-assets/writer-design-helpers.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

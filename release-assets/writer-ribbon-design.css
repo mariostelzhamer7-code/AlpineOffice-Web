@@ -1,0 +1,73 @@
+/* Word familiar groups, AlpineOffice visual identity. */
+@media screen {
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) {
+    --ribbon-row: 31px; --ribbon-label: 18px;
+    flex-wrap: nowrap; overflow-x: auto; align-items: stretch;
+    background:color-mix(in srgb,var(--module) 3%,var(--surface));
+    min-height:0;gap:0;padding:4px 5px 3px;
+  }
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) > .writer-group {
+    flex:0 0 auto; justify-content:space-between; min-width:0; gap:3px; padding:0 6px 1px;
+  }
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) .writer-group-controls {
+    display:grid; grid-auto-rows:var(--ribbon-row);grid-template-columns:max-content;align-content:start;align-items:stretch;max-width:none;gap:2px 3px;
+  }
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) .writer-group-label {
+    font-size:11px;line-height:var(--ribbon-label); min-height:var(--ribbon-label);
+  }
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) :is(.writer-tile,.writer-format) {
+    display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;max-width:none;min-height:var(--ribbon-row);padding:2px 5px;font-size:11px;line-height:1.15;text-align:left;white-space:nowrap;
+  }
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) .writer-tile-icon {
+    display:inline-flex;align-items:center;justify-content:center;flex:0 0 19px;font-size:17px;
+  }
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) .alp-large {
+    grid-row:1 / span 3;flex-direction:column;justify-content:center;align-items:center;text-align:center;width:75px;white-space:normal;gap:4px;
+  }
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) .alp-large .writer-tile-icon {
+    flex:0 0 auto;font-size:28px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Tabellen"] .writer-group-controls {
+    grid-template-columns:75px max-content;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Tabellen"] .writer-tile:first-child {
+    grid-row:1 / span 3;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Tabellen"] .writer-group-controls {grid-auto-flow:column;grid-template-rows:repeat(3,var(--ribbon-row));grid-auto-columns:max-content}
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Medien und Links"] .writer-group-controls {grid-template-columns:max-content}
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Illustrationen"] .writer-group-controls {grid-template-columns:75px max-content}
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Links"] .writer-group-controls {grid-template-columns:75px}
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Kopf- und Fußzeile"] .writer-tile {grid-row:1 / span 3;width:104px}
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Zeichen"] .writer-group-controls {grid-template-columns:max-content}
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Symbole"] .writer-group-controls {grid-template-columns:75px max-content}
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] [data-group="Dokumentformatierung"] .writer-group-controls {grid-template-columns:repeat(5,86px);grid-template-rows:repeat(3,var(--ribbon-row))}
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] .alp-design-card {grid-row:1 / span 3}
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] [data-group="Formatvorlagen"] .writer-group-controls {grid-template-columns:repeat(2,max-content)}
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] [data-group="Formatvorlagen"] .writer-format {background:var(--surface);border:1px solid var(--line);border-radius:4px}
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] [data-group="Farben"] .writer-group-controls {grid-template-columns:max-content}
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] [data-group="Farben"] .writer-color-control {min-height:var(--ribbon-row);align-self:center}
+  .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) > .writer-ribbon-display {width:24px;min-height:var(--ribbon-label);margin-inline-start:auto}
+  .alp-design-card {display:grid;grid-template-rows:1fr auto;gap:4px;padding:4px;border:1px solid var(--line);border-radius:4px;background:var(--surface);min-width:0;width:86px;text-align:left}
+  .alp-design-card:hover,.alp-design-card:focus-visible {border-color:var(--module);background:color-mix(in srgb,var(--module) 9%,var(--surface))}
+  .alp-design-preview {background:#fff;color:var(--design-color);font-family:var(--design-font),sans-serif;border:1px solid #d5dce3;padding:3px 4px;display:grid;align-content:start;gap:4px;min-height:59px}
+  .alp-design-preview strong {font-size:19px;line-height:1}
+  .alp-design-preview span {font-size:9px;white-space:nowrap;line-height:1}
+  .alp-design-preview i {width:100%;height:2px;background:#a5b1bf}
+  .alp-design-preview i:last-child {width:72%}
+  .alp-design-name {font-size:11px;text-align:center;white-space:nowrap}
+  .alp-design-list {display:flex;flex-wrap:wrap;gap:8px;padding:8px}
+  .alp-design-list .alp-design-card {min-height:105px;width:100px}
+  .alp-symbol-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:4px;min-width:min(360px,75vw)}
+  .alp-symbol-grid button {min-height:42px;font-size:20px}
+}
+@media screen and (pointer:coarse) {
+ .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) {--ribbon-row:38px;--ribbon-label:24px}
+ .suite-writer .writer-toolbar:is([data-writer-tab="Entwurf"],[data-writer-tab="Einfügen"]) :is(.writer-tile,.writer-format) {font-size:12px;padding-inline:7px}
+}
+.paper.alp-page-bordered {outline:1.5px solid var(--alp-page-border);outline-offset:-16px}
+.paper[style*="background-color"] {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media screen {
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] [data-group="Textfarben"] .writer-group-controls {grid-template-columns:max-content}
+  .suite-writer .writer-toolbar[data-writer-tab="Entwurf"] [data-group="Textfarben"] .writer-color-control {min-height:var(--ribbon-row);align-self:center}
+  .suite-writer .writer-toolbar[data-writer-tab="Einfügen"] [data-group="Symbole"] .alp-ribbon-button:first-child {grid-column:1;grid-row:1 / span 3}
+}
