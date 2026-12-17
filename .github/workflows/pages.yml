@@ -21,6 +21,7 @@ jobs:
           test -f site/dist/index.html
           test -f site/dist/sw.js
           python3 release-assets/apply-0118.py site/dist release-assets/alpen-clean.webp
+          python3 release-assets/apply-0119.py site/dist release-assets/writer-start-compact.css
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

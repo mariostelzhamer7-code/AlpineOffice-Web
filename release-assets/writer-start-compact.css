@@ -1,0 +1,154 @@
+/* AlpineOffice Start: compact ribbon, with every existing command retained. */
+@media screen {
+  .suite-writer .writer-toolbar[data-writer-tab=Start] {
+    --start-row: 26px;
+    --start-label: 18px;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    min-height: 0;
+    gap: 0;
+    padding: 4px 5px 3px;
+    overflow-x: auto;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] > .writer-group {
+    flex: 0 0 auto;
+    justify-content: space-between;
+    padding: 0 5px 1px;
+    gap: 3px;
+    min-width: 0;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group-controls {
+    align-content: start;
+    align-items: start;
+    gap: 2px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group-footer {
+    min-height: var(--start-label);
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group-label {
+    padding-top: 0;
+    min-height: var(--start-label);
+    line-height: var(--start-label);
+    font-size: 11px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group-footer .writer-group-label {
+    padding-inline: 20px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] :is(.writer-group-launcher,.writer-ribbon-display) {
+    min-height: var(--start-label);
+    width: var(--start-label);
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group-controls :is(button,select) {
+    min-block-size: var(--start-row);
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] :is(.start-tool-stack,.start-paragraph-ribbon) {
+    gap: 2px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-tool-main {
+    min-block-size: calc(2 * var(--start-row) + 2px);
+    padding-block: 3px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-tool-main .writer-line-icon {
+    inline-size: 25px;
+    block-size: 25px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] :is(.start-font-line,.start-paragraph-line) {
+    gap: 2px;
+    align-items: center;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board {
+    grid-template-columns: auto auto;
+    gap: 3px;
+    align-items: start;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board .start-style-gallery {
+    grid-template-columns: repeat(2, 50px);
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board .writer-heading-gallery {
+    grid-template-columns: repeat(4, 39px);
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board :is(.start-style-gallery,.writer-heading-gallery) {
+    grid-auto-rows: var(--start-row);
+    gap: 2px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board :is(.start-style-gallery>button,.writer-heading-card) {
+    min-block-size: 0;
+    padding: 1px 3px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board :is(.start-tool-label,.writer-heading-caption) {
+    font-size: 9px;
+    line-height: 10px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board :is(.start-style-gallery .start-icon,.writer-heading-sample) {
+    font-size: 11px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(66px,max-content));
+    gap: 2px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-edit-grid > .start-tool {
+    grid-template-columns: 16px 1fr auto;
+    gap: 3px;
+    padding: 2px 3px;
+    white-space: nowrap;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-edit-history {
+    grid-column: 1 / -1;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] > .writer-group[data-group=Ausgabe] {
+    flex: 0 0 auto;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-group[data-group=Ausgabe] .writer-group-controls {
+    flex: 0 0 auto;
+    display: block;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-output-tools {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    block-size: auto;
+    gap: 2px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-output-tile {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--start-row);
+    padding: 2px 6px;
+    gap: 5px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-output-symbol {
+    inline-size: 20px;
+    block-size: 20px;
+    flex: none;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-output-symbol .writer-line-icon {
+    inline-size: 17px;
+    block-size: 17px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .writer-output-caption {
+    white-space: nowrap;
+    font-size: 11px;
+    text-align: left;
+  }
+}
+@media screen and (pointer:coarse) {
+  .suite-writer .writer-toolbar[data-writer-tab=Start] {
+    --start-row: 32px;
+    --start-label: 26px;
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-style-board .writer-heading-gallery {
+    grid-template-columns: repeat(4,44px);
+  }
+  .suite-writer .writer-toolbar[data-writer-tab=Start] .start-edit-grid {
+    grid-template-columns: repeat(2,minmax(76px,max-content));
+  }
+}
