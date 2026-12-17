@@ -1,0 +1,7 @@
+@media screen {
+ .suite-writer .writer-toolbar[data-writer-tab="Hilfe"] .writer-group-controls {grid-template-columns:78px max-content;grid-template-rows:repeat(3,var(--more-row))}
+ .suite-writer .writer-toolbar[data-writer-tab="Hilfe"] .alp-large {grid-column:1;grid-row:1 / span 3}
+ .suite-writer .writer-toolbar[data-writer-tab="Referenzen"] [data-group="Inhaltsverzeichnis"] .alp-large {width:106px}
+ .suite-writer .writer-toolbar[data-writer-tab="Sendungen"] [data-group="Fertig stellen"] .alp-large {width:102px}
+ .writer-stage .writer-ruler span:last-of-type {transform:translateX(-100%);padding-inline-start:0;padding-inline-end:3px}
+}
