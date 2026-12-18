@@ -10,7 +10,7 @@ def dr(a,b):
  assert d.count(a)==1,(a[:150],d.count(a))
  d=d.replace(a,b)
 # Suite help
-rep('e(`h2`,{},h(`Installieren und offline arbeiten`))','''e(`h2`,{},h(`Was ist AlpineOffice?`)),e(`p`,{},h(`AlpineOffice ist ein Open-Source-Projekt aus Österreich von der IT Return GmbH. Die Office-Suite verbindet Textverarbeitung, Tabellen, Präsentationen, Notizen, PDF-Werkzeuge und Zeichnungen in einer Anwendung.`)),e(`p`,{},h(`Das Ziel ist eine einfach bedienbare, unabhängige Office-Suite. Dokumente werden lokal auf deinem Gerät gespeichert; ein Benutzerkonto ist nicht erforderlich.`)),e(`p`,{},e(`a`,{href:`https://github.com/mariostelzhamer7-code/AlpineOffice-Web`,target:`_blank`,rel:`noopener noreferrer`},h(`Projekt auf GitHub`))),e(`h2`,{},h(`Installieren und offline arbeiten`))''')
+rep('e(`h2`,{},h(`Installieren und offline arbeiten`))','''e(`h2`,{},h(`Was ist AlpineOffice?`)),e(`p`,{},h(`AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH. Die Office-Suite verbindet Textverarbeitung, Tabellen, Präsentationen, Notizen, PDF-Werkzeuge und Zeichnungen in einer Anwendung.`)),e(`p`,{},h(`Das Ziel ist eine einfach bedienbare, unabhängige Office-Suite. Dokumente werden lokal auf deinem Gerät gespeichert; ein Benutzerkonto ist nicht erforderlich.`)),e(`p`,{},e(`a`,{href:`https://github.com/mariostelzhamer7-code/AlpineOffice-Web`,target:`_blank`,rel:`noopener noreferrer`},h(`Projekt auf GitHub`))),e(`h2`,{},h(`Installieren und offline arbeiten`))''')
 # Save explicit editor selection before async import and modal. Trim phantom paragraph boundaries
 # when the real selected characters belong to just one block.
 rep('async function We(mode){let{openMailMerge:e}',r'''function alpTextRange(selection){
