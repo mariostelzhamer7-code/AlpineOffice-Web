@@ -69,9 +69,12 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 https://registry.npmjs.org/hyphen/-/hyphen-1.14.1.tgz -o hyphen-1.14.1.tgz
           python3 release-assets/apply-0164.py site/dist hyphen-1.14.1.tgz
           node --check site/dist/assets/hyphenation-0164.js
-          node --check site/dist/assets/index-*-0164.js
-          node --check site/dist/assets/writer-docx*-0164.js
-          grep -Fq 'AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH.' site/dist/assets/index-*-0164.js
+          python3 release-assets/apply-0165.py site/dist
+          node --check site/dist/sw.js
+          node --check site/dist/assets/proof-worker-0165.js
+          node --check site/dist/assets/index-*-0165.js
+          node --check site/dist/assets/writer-docx*-0165.js
+          grep -Fq 'AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH.' site/dist/assets/index-*-0165.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
