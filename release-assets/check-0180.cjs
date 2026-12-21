@@ -1,0 +1,23 @@
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const root=process.argv[2]||'test-build-0180',assets=path.join(root,'assets');
+const main=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(x=>x.startsWith('index-')&&x.endsWith('-0180.js'))),'utf8');
+const shared=main.slice(main.indexOf('const alpSectionFormats='),main.indexOf('function alpPaperDims(')),diff=main.slice(main.indexOf('function alpDiffBlocks('),main.indexOf('function alpReviewContainer(')),api=new Function(shared+diff+'return {words:alpReviewWords,anchor:alpReviewAnchor,find:alpReviewFind,type:alpReviewType,meta:alpReviewMetadata,blocks:alpDiffBlocks}')();
+function check(a,b){const runs=api.words(a,b);assert.equal(runs.filter(x=>x.kind!=='ins').map(x=>x.text).join(''),a);assert.equal(runs.filter(x=>x.kind!=='del').map(x=>x.text).join(''),b);return runs}
+assert.deepEqual(check('Ein guter Tag.','Ein schöner Tag.'),[{kind:'equal',text:'Ein '},{kind:'del',text:'guter'},{kind:'ins',text:'schöner'},{kind:'equal',text:' Tag.'}]);
+check('','Neu!');check('Alt!','');check('Österreich\nA B','Österreich\nB C');check('A '.repeat(1300),'B '.repeat(1300));
+const a=api.anchor('Einzelner Satz, dann ein anderer Satz.',0,14);assert.equal(a.quote,'Einzelner Satz');assert.equal(api.find('Vorspann: '+a.quote+'! ',a).start,10);
+assert.equal(api.find('Text. Text.',{quote:'Text.'}),null);const repeat='Erster Text. Anderer Text. Ende';const anchor=api.anchor(repeat,21,26);assert.equal(anchor.quote,'Text.');assert.equal(api.find(repeat,anchor).start,21);assert.equal(api.find('gelöscht',anchor),null);
+const block=(html,text)=>({outerHTML:html,textContent:text});const x=[block('<p>A</p>','A'),block('<p>B</p>','B'),block('<p>C</p>','C')],y=[x[0],block('<p><b>B</b></p>','B'),x[2],block('<p>D</p>','D')];let groups=api.blocks(x,y);assert.equal(groups.length,2);assert.equal(api.type(groups[0],x,y),'format');assert.equal(api.type(groups[1],x,y),'insert');assert.equal(api.type(api.blocks(y,x)[1],y,x),'delete');
+assert.deepEqual(api.meta({paperSize:'A4',paperColumns:1},{paperSize:'A5',paperColumns:2}).map(x=>x.key),['paperSize','paperColumns']);assert.equal(api.meta({},{}).length,0);
+assert.ok(main.includes('e!=="alpComments"&&Object.hasOwn(n,e)'));assert.ok(main.includes('G(i.innerHTML)!==currentHtml'));assert.ok(main.includes('Kommentar einschließlich Antworten löschen?'));
+console.log('PASS word diff reconstruction, Unicode, bounded large diff, exact and ambiguous comment anchors, block format/insert/delete classification, layout comparison, stale review safeguard');
+const docx=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(x=>x.startsWith('writer-docx')&&x.endsWith('-0180.js'))),'utf8');
+const read=docx.slice(docx.indexOf('function alpNativeCommentRead('),docx.indexOf('async function alpNativeCommentExport('));
+const node=(tag,attrs={},children=[],own='')=>({namespaceURI:'w',localName:tag,children,getAttributeNS:(_,key)=>attrs[key]??null,get textContent(){return own+children.map(c=>c.textContent).join('')}});
+const descendants=(root,tag)=>{const found=[];function visit(n){if(n.localName===tag)found.push(n);for(const child of n.children||[])visit(child)}visit(root.documentElement||root);return found};
+const commentRead=new Function('i_','l_',read+'return alpNativeCommentRead')('w',descendants);
+const xml={documentElement:node('document',{},[node('p',{},[node('commentRangeStart',{id:'4'}),node('r',{},[node('t',{},[],'Text')]),node('commentRangeEnd',{id:'4'}),node('r',{},[node('t',{},[],' not selected')])])])};
+const comments={documentElement:node('comments',{},[node('comment',{id:'4',author:'QA',date:'2026-12-21T10:00:00Z'},[node('p',{},[node('r',{},[node('t',{},[],'Bitte prüfen')])])])])};
+assert.deepEqual(commentRead(xml,comments),[{id:'word-4',quote:'Text',anchor:{quote:'Text'},author:'QA',text:'Bitte prüfen',created:'2026-12-21T10:00:00Z',resolved:false,replies:[]}]);
+assert.ok(docx.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml'));assert.ok(docx.includes('export{alpCommentDocx as exportDocx,'));
+console.log('PASS native Word comment range parsing, author/body preservation and DOCX comments package wiring');
