@@ -1,0 +1,123 @@
+name: Writer control audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/writer-control-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        tab: [Datei, Start, Einfügen, Entwurf, Layout, Referenzen, Sendungen, Überprüfen, Ansicht, Hilfe]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat office-v0117-0.txt office-v0117-1.txt office-v0117-2.txt | base64 --decode > build.zip
+          python3 -m zipfile -t build.zip
+          python3 -m zipfile -e build.zip site
+          test -f site/dist/index.html
+          test -f site/dist/sw.js
+          python3 release-assets/apply-0118.py site/dist release-assets/alpen-clean.webp
+          python3 release-assets/apply-0119.py site/dist release-assets/writer-start-compact.css
+          python3 release-assets/apply-0120.py site/dist release-assets/writer-start-polish.css
+          python3 release-assets/apply-0121.py site/dist release-assets/writer-insert-compact.css
+          python3 release-assets/apply-0122.py site/dist release-assets/writer-ribbon-design.css release-assets/writer-design-helpers.js
+          python3 release-assets/apply-0123.py site/dist release-assets/writer-ribbon-refinement.css
+          python3 release-assets/apply-0124.py site/dist release-assets
+          python3 release-assets/apply-0125.py site/dist release-assets/writer-tab-polish.css
+          python3 release-assets/apply-0126.py site/dist
+          python3 release-assets/apply-0127.py site/dist
+          python3 release-assets/apply-0128.py site/dist
+          python3 release-assets/apply-0129.py site/dist
+          python3 release-assets/apply-0130.py site/dist
+          python3 release-assets/apply-0131.py site/dist
+          python3 release-assets/apply-0132.py site/dist
+          python3 release-assets/apply-0133.py site/dist
+          python3 release-assets/apply-0134.py site/dist
+          python3 release-assets/apply-0135.py site/dist
+          python3 release-assets/apply-0136.py site/dist
+          python3 release-assets/apply-0137.py site/dist release-assets
+          python3 release-assets/apply-0138.py site/dist
+          python3 release-assets/apply-0139.py site/dist
+          python3 release-assets/apply-0140.py site/dist
+          python3 release-assets/apply-0141.py site/dist
+          python3 release-assets/apply-0142.py site/dist
+          python3 release-assets/apply-0143.py site/dist
+          python3 release-assets/apply-0144.py site/dist
+          python3 release-assets/apply-0145.py site/dist
+          python3 release-assets/apply-0146.py site/dist
+          python3 release-assets/apply-0147.py site/dist
+          python3 release-assets/apply-0148.py site/dist
+          python3 release-assets/apply-0149.py site/dist
+          python3 release-assets/apply-0150.py site/dist
+          python3 release-assets/apply-0151.py site/dist
+          python3 release-assets/apply-0152.py site/dist
+          python3 release-assets/apply-0153.py site/dist
+          python3 release-assets/apply-0154.py site/dist
+          python3 release-assets/apply-0155.py site/dist
+          python3 release-assets/apply-0156.py site/dist
+          python3 release-assets/apply-0157.py site/dist
+          python3 release-assets/apply-0158.py site/dist
+          python3 release-assets/apply-0159.py site/dist
+          python3 release-assets/apply-0160.py site/dist
+          python3 release-assets/apply-0161.py site/dist
+          python3 release-assets/apply-0162.py site/dist
+          python3 release-assets/apply-0163.py site/dist
+          curl --fail --silent --show-error --location --retry 2 https://registry.npmjs.org/hyphen/-/hyphen-1.14.1.tgz -o hyphen-1.14.1.tgz
+          python3 release-assets/apply-0164.py site/dist hyphen-1.14.1.tgz
+          node --check site/dist/assets/hyphenation-0164.js
+          python3 release-assets/apply-0165.py site/dist
+          python3 release-assets/apply-0166.py site/dist
+          python3 release-assets/apply-0167.py site/dist
+          python3 release-assets/check-print-0167.py site/dist
+          python3 release-assets/apply-0168.py site/dist
+          python3 release-assets/apply-0169.py site/dist
+          node release-assets/check-proof-0169.cjs site/dist
+          python3 release-assets/apply-0170.py site/dist
+          node release-assets/check-search-0170.cjs site/dist
+          python3 release-assets/apply-0171.py site/dist
+          python3 release-assets/apply-0172.py site/dist
+          node release-assets/check-0172.cjs site/dist
+          python3 release-assets/apply-0173.py site/dist
+          python3 release-assets/apply-0174.py site/dist
+          python3 release-assets/apply-0175.py site/dist
+          node --check site/dist/assets/odt-0175.js
+          python3 release-assets/apply-0176.py site/dist
+          node release-assets/check-0176.cjs site/dist
+          python3 release-assets/apply-0177.py site/dist
+          node release-assets/check-0177.cjs site/dist
+          python3 release-assets/apply-0178.py site/dist
+          node release-assets/check-0178.cjs site/dist
+          python3 release-assets/apply-0179.py site/dist
+          node release-assets/check-0179.cjs site/dist
+          node release-assets/check-offline-0179.cjs site/dist
+          python3 release-assets/apply-0180.py site/dist
+          node release-assets/check-0180.cjs site/dist
+          node release-assets/check-offline-0180.cjs site/dist
+          python3 release-assets/apply-0181.py site/dist
+          node release-assets/check-0181.cjs site/dist
+          node release-assets/check-offline-0181.cjs site/dist
+          node --check site/dist/sw.js
+          node --check site/dist/assets/proof-worker-0177.js
+          node --check site/dist/assets/index-*-0181.js
+          node --check site/dist/assets/writer-docx*-0180.js
+          grep -Fq 'AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH.' site/dist/assets/index-*-0181.js
+          python3 release-assets/apply-0182.py site/dist
+          node --check site/dist/assets/index-*-0182.js
+          node --check site/dist/sw.js
+      - name: Install browser test dependencies
+        run: npm install --no-save --no-package-lock playwright-core@1.51.1 jszip@3.10.1
+      - name: Audit every registered control
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node release-assets/audit-writer-0182.cjs site/dist "${{ matrix.tab }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: writer-audit-${{ matrix.tab }}
+          path: writer-audit-*.json
