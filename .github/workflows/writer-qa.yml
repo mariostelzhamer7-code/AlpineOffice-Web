@@ -103,6 +103,9 @@ jobs:
           node --check site/dist/assets/index-*-0181.js
           node --check site/dist/assets/writer-docx*-0180.js
           grep -Fq 'AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH.' site/dist/assets/index-*-0181.js
+          python3 release-assets/apply-0182.py site/dist
+          node --check site/dist/assets/index-*-0182.js
+          node --check site/dist/sw.js
       - name: Install browser test dependencies
         run: npm install --no-save --no-package-lock playwright-core@1.51.1 jszip@3.10.1
       - name: Run release qualification
