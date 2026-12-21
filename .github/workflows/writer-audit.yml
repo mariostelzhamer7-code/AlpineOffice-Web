@@ -83,7 +83,7 @@ jobs:
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
       - name: Test all Writer controls
-        run: node release-assets/audit-writer-0170.cjs site/dist
+        run: node release-assets/audit-writer-0170.cjs site/dist Datei
       - uses: actions/upload-artifact@v4
         if: always()
         with:
