@@ -117,3 +117,5 @@ jobs:
           name: writer-qa-report
           path: qa-results/report.json
           if-no-files-found: warn
+
+# Retry using UI file chooser and corrected ODT selector.
