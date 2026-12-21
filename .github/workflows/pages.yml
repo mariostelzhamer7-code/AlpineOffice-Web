@@ -83,11 +83,13 @@ jobs:
           node release-assets/check-0172.cjs site/dist
           python3 release-assets/apply-0173.py site/dist
           python3 release-assets/apply-0174.py site/dist
+          python3 release-assets/apply-0175.py site/dist
+          node --check site/dist/assets/odt-0175.js
           node --check site/dist/sw.js
           node --check site/dist/assets/proof-worker-0169.js
-          node --check site/dist/assets/index-*-0174.js
-          node --check site/dist/assets/writer-docx*-0165.js
-          grep -Fq 'AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH.' site/dist/assets/index-*-0174.js
+          node --check site/dist/assets/index-*-0175.js
+          node --check site/dist/assets/writer-docx*-0175.js
+          grep -Fq 'AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH.' site/dist/assets/index-*-0175.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
