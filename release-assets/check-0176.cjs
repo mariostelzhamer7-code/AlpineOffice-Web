@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('node:assert/strict'),path=require('path');
+const root=process.argv[2]||'test-build-0176',assets=path.join(root,'assets'),src=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(x=>x.startsWith('writer-docx')&&x.endsWith('-0176.js'))),'utf8');
+const ns=src.slice(src.indexOf('const alpN='),src.indexOf('function alpWorkbook(')),chart=src.slice(src.indexOf('function alpChartXml('),src.indexOf('async function alpNativeGraphics('));
+const {shape,group,chartXml,meta}=new Function(ns+chart+';return {shape:alpNativeShape,group:alpNativeGroup,chartXml:alpChartXml,meta:alpGraphicsMeta}')();
+const cfg={kind:'shape',type:'diamond',text:'Prüfung & Freigabe',width:10,height:5,fill:'#E3EDF6',stroke:'#0070C0',font:'#172F47',fontSize:18,noFill:true,noOutline:true};
+assert(meta(cfg));const x=shape(cfg,0,0,3600000,1800000);assert(x.includes('prst="diamond"'));assert(x.includes('<w:sz w:val="36"/>'));assert(x.includes('<a:noFill/><a:ln><a:noFill/></a:ln>'));assert(x.includes('Prüfung &amp; Freigabe'));
+const names={diamond:'diamond',hexagon:'hexagon',pentagon:'pentagon',star:'star5',chevron:'chevron',doubleArrow:'leftRightArrow'};
+for(const [type,tag] of Object.entries(names)){assert(meta({...cfg,type}));assert(shape({...cfg,type},0,0,3600000,1800000).includes('prst="'+tag+'"'))}
+const smart={...cfg,kind:'smart',text:'Planen\nUmsetzen\nPrüfen'};
+for(const type of ['process','verticalProcess','hierarchy','cycle','matrix','comparison','pyramid','list']){assert(meta({...smart,type}));let g=group({...smart,type},3600000,1800000);assert.equal((g.match(/<a:prstGeom prst="roundRect"/g)||[]).length,3);if(['process','verticalProcess','hierarchy','cycle'].includes(type))assert(g.includes('prst="rightArrow"'));if(type==='verticalProcess'||type==='hierarchy')assert(g.includes(' rot="'));assert(!/NaN|Infinity/.test(g))}
+const data=[['Jänner',12],['Februar',18],['März',15]],base={...cfg,kind:'chart',chartTitle:'Quartal < 1 & 2'};
+for(const type of ['bar','line','pie','doughnut','horizontalBar']){assert(meta({...base,type}));const g=chartXml({...base,type},data);assert(g.includes('Quartal &lt; 1 &amp; 2'));assert(g.includes('Daten!$B$2:$B$4'));if(type==='doughnut')assert(g.includes('<c:doughnutChart>')&&g.includes('<c:holeSize val="55"/>'));if(type==='horizontalBar')assert(g.includes('<c:barDir val="bar"/>'));if(type==='line')assert(g.includes('<c:marker val="1"/>'));if(type==='bar')assert(g.includes('<a:srgbClr val="0070C0"/>'))}
+console.log('PASS 6 native shapes, shape text and transparency, 8 grouped layouts, 5 chart types with escaped titles and editable data references');
