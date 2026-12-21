@@ -1,0 +1,17 @@
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const root=process.argv[2]||'test-build-0179',assets=path.join(root,'assets');
+const main=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(x=>x.startsWith('index-')&&x.endsWith('-0179.js'))),'utf8');
+const docx=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(x=>x.startsWith('writer-docx')&&x.endsWith('-0179.js'))),'utf8');
+const shared=main.slice(main.indexOf('const alpSectionFormats='),main.indexOf('function alpPaperDims('));
+assert.ok(docx.includes(shared.trim()));
+const xml=docx.slice(docx.indexOf('function alpXmlSection('),docx.indexOf('function alpSectionImportMarkers('));
+const api=new Function('l_','i_',shared+xml+'return {settings:alpSectionSettings,dims:alpSectionDims,valid:alpSectionValid,same:alpSamePhysical,effective:alpEffectiveBreak,groups:alpSectionGroups,marker:alpSectionMarker,read:alpReadSection,xml:alpXmlSection}')((sec,tag)=>sec[tag]?[{getAttributeNS:(_,key)=>sec[tag][key]??null}]:[],'w');
+const a=api.settings({paperSize:'A4',margins:{top:2,bottom:2,left:2,right:2}}),b=api.settings({paperColumns:2,paperColumnGap:.7,paperColumnRule:true},a),c=api.settings({paperSize:'A5',orientation:'landscape'},b);
+assert.deepEqual(api.dims(a),[21,29.7]);assert.deepEqual(api.dims(c),[21,14.8]);assert.deepEqual(api.dims(api.settings({paperSize:'A3'})),[29.7,42]);assert.deepEqual(api.dims(api.settings({paperSize:'B5'})),[17.6,25]);assert.deepEqual(api.dims(api.settings({paperSize:'custom',paperCustom:[34,19],orientation:'landscape'})),[34,19]);
+assert.equal(api.valid(a),true);assert.equal(api.valid(api.settings({paperSize:'A5',paperColumns:3,margins:{left:6,right:6}})),false);assert.equal(api.effective('continuous',a,b),'continuous');assert.equal(api.effective('continuous',b,c),'nextPage');assert.equal(api.effective('nextPage',a,b),'nextPage');
+const groups=api.groups([{data:a,html:'one',type:'nextPage'},{data:b,html:'two',type:'continuous'},{data:c,html:'three',type:'continuous'}]);assert.equal(groups.length,2);assert.equal(groups[0].segments.length,2);assert.equal(groups[0].html,'onetwo');
+const attrs=new Set(),node={dataset:{},setAttribute:k=>attrs.add(k),removeAttribute:k=>attrs.delete(k)};api.marker(node,b,'continuous',a);assert.equal(attrs.has('data-page-break'),false);assert.deepEqual(api.read(node,a),b);api.marker(node,c,'continuous',b);assert.equal(attrs.has('data-page-break'),true);assert.deepEqual(api.read(node,b),c);
+const native=api.xml({pgSz:{w:'11906',h:'8391',orient:'landscape'},pgMar:{left:'1134',right:'0',top:'850',bottom:'567'},cols:{num:'2',space:'397',sep:'1'}},a);assert.equal(native.paperSize,'A5');assert.equal(native.orientation,'landscape');assert.equal(native.paperColumns,2);assert.equal(native.paperColumnRule,true);assert.equal(native.margins.right,0);assert.ok(Math.abs(native.paperColumnGap-.7)<.002);assert.ok(Math.abs(native.margins.left-2)<.002);
+assert.equal(api.xml({pgSz:{w:'9000',h:'15000'}},a).paperSize,'custom');
+assert.ok(main.includes('alpRenderSectionSegments(copy,section)')&&main.includes('alpRenderSectionSegments(paper,letter)')&&main.includes('alp-mixed-print-preview'));
+console.log('PASS mixed section sizes, custom dimensions, independent margins, column settings, invalid configurations, continuous grouping, marker serialization and native section XML properties');
