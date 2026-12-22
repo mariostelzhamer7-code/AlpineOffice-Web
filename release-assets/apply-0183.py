@@ -11,6 +11,9 @@ replace('const runs=[];let last=null;for(const node of nodes){const block=node.p
 'const runs=[];let last=null;for(const node of nodes){if(node.nodeName==="BR"){last=null;continue}const block=node.parentElement.closest("p,div,h1,h2,h3,h4,h5,h6,li,td,th,blockquote")||i;')
 # Additional conservative proofreading hints for fixed expressions.
 replace('"des weiteren":"des Weiteren"};','"des weiteren":"des Weiteren","im allgemeinen":"im Allgemeinen","in der regel":"in der Regel","unter umständen":"unter Umständen","auf grund dessen":"aufgrund dessen","im übrigen":"im Übrigen","im gegenteil":"im Gegenteil","zu guter letzt":"zu guter Letzt"};')
+# Transfer the complete custom image outline, not only its style identifier.
+replace('S={image:true,source:image,style:image.dataset.alpImageStyle||""}', 'S={image:true,source:image,style:image.dataset.alpImageStyle||"",borderColor:image.dataset.alpImageBorderColor||"#34475c",borderWidth:Number(image.dataset.alpImageBorderWidth)||1.5}')
+replace('if(S.style)target.dataset.alpImageStyle=S.style;else delete target.dataset.alpImageStyle;S=void 0;', 'delete target.dataset.alpImageBorderColor;delete target.dataset.alpImageBorderWidth;target.style.removeProperty("--alp-image-border-color");target.style.removeProperty("--alp-image-border-width");if(S.style==="frame")alpSetImageBorder(target,S.borderColor,S.borderWidth);else if(S.style)target.dataset.alpImageStyle=S.style;else delete target.dataset.alpImageStyle;S=void 0;')
 s=s.replace('`0.1.82`','`0.1.83`').replace('"Version 0.1.82"','"Version 0.1.83"')
 js.write_text(s)
 # Preserve screen design, improve keyboard focus and compact dialog behavior on small viewports.
