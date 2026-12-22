@@ -127,3 +127,5 @@ jobs:
 # Retry using UI file chooser and corrected ODT selector.
 
 # Third pass: layout dialog scope and import notices.
+
+# Retry actual native print or second format-painter click.
