@@ -1,0 +1,54 @@
+const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict');
+const {chromium}=require('playwright-core'),JSZip=require('jszip');
+const root=path.resolve(process.argv[2]||'site/dist'),out=path.resolve('qa-results'),files=path.resolve('qa-input'),base='https://www.easy4me.info/downloads/workfiles/';
+fs.mkdirSync(out,{recursive:true});fs.mkdirSync(files,{recursive:true});
+const sources=[['Matterhorn','m3/1_Matterhorn/01_Matterhorn.docx'],['Zermatt','m3/1_Matterhorn/01_Zermatt.docx'],['Mountain','m3/1_Matterhorn/Matterhorn.jpg'],['Climbers','m3/1_Matterhorn/Erstbesteiger.jpg'],['Train','m3/1_Matterhorn/Gornergratbahn.jpg']];
+const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain'};
+const report=[],sourceStatus=new Map();function result(name,state,detail){report.push({name,state,detail});console.log('QA '+state+' '+name+' | '+detail);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2))}
+async function acquire(){await Promise.all(sources.map(async([name,remote])=>{const dest=path.join(files,name+path.extname(remote));try{const res=await fetch(base+remote,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'AlpineOffice compatibility QA'}});if(!res.ok)throw Error('HTTP '+res.status);const data=Buffer.from(await res.arrayBuffer());if(data.length>25e6||(remote.endsWith('.docx')?data.subarray(0,2).toString()!=='PK':data[0]!==255||data[1]!==216))throw Error('not Office ZIP');fs.writeFileSync(dest,data);sourceStatus.set(name,dest)}catch(e){sourceStatus.set(name,null);result('Quelle '+name,'SKIP',String(e.message).slice(0,160))}}))}
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1'),file=path.resolve(root,'.'+u.pathname.replace(/^\/AlpineOffice-Web\//,'/')+(u.pathname.endsWith('/')?'index.html':''));if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);res.end();return}res.setHeader('content-type',mime[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res)});
+let browser,url;
+async function run(name,fn){let ctx,pg,errors=[];const start=Date.now();try{ctx=await browser.newContext({viewport:{width:1440,height:940},locale:'de-AT',acceptDownloads:true});pg=await ctx.newPage();pg.setDefaultTimeout(9000);pg.on('pageerror',err=>errors.push(err.message));await pg.exposeFunction('qaNotice',s=>{if(s)console.log('QA NOTICE '+name+' | '+s)});await pg.addInitScript(()=>{document.addEventListener('DOMContentLoaded',()=>{let prev='';const scan=()=>{const t=document.querySelector('#notice')?.innerText;if(t&&t!==prev){prev=t;window.qaNotice(t)}};new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,characterData:true});scan()})});await pg.goto(url);await pg.getByText('Vorschau 0.1.84',{exact:true}).waitFor();const val=await fn(pg,ctx);assert.deepEqual(errors,[],'browser errors');result(name,'PASS',String(val||'')+' ('+(Date.now()-start)+' ms)')}catch(e){result(name,'FAIL',String(e.stack||e).slice(0,500)+' | UI: '+(pg?await pg.locator('#notice').innerText().catch(()=>'?'):'?'));if(pg)await pg.screenshot({path:path.join(out,'failure-'+name.replace(/[^a-zA-Z0-9]/g,'-')+'.png')}).catch(()=>{})}finally{await ctx?.close()}}
+const btn=(p,name)=>p.getByRole('button',{name,exact:true}),tab=(p,name)=>p.getByRole('navigation',{name:'Menüband'}).getByRole('button',{name,exact:true}).click(),ed=p=>p.getByRole('textbox',{name:'Dokumenttext'}),dialog=p=>p.getByRole('dialog'),close=p=>btn(p,'Dialog schließen').click();
+async function create(p){await btn(p,'AlpineWriter Textverarbeitung').click();await ed(p).waitFor()}
+async function openFile(p,file){if(await ed(p).count())await p.getByRole('navigation',{name:'Suite-Navigation'}).getByRole('button',{name:'Startseite',exact:true}).click();const [chooser]=await Promise.all([p.waitForEvent('filechooser'),p.getByRole('navigation',{name:'Suite-Navigation'}).getByRole('button',{name:'Öffnen',exact:true}).click()]);await chooser.setFiles(file);await ed(p).waitFor({timeout:20000});await p.waitForFunction(()=>document.querySelector('.paper.rich')?.innerText.trim().length>0,{},{timeout:20000})}
+async function download(p,name,filename){const loc=name==='LibreOffice-Datei (.odt)'?p.getByRole('button',{name:/LibreOffice-Datei \(\.odt\)/}):btn(p,name);const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),loc.click()]);const dest=path.join(out,filename);await dl.saveAs(dest);assert.ok(fs.statSync(dest).size>500);return dest}
+async function zip(file){return JSZip.loadAsync(fs.readFileSync(file))}
+const xml=async(z,f)=>{assert.ok(z.file(f),f);return z.file(f).async('string')};
+const normalize=s=>s.replace(/\u00ad/g,'').replace(/\s+/gu,' ').trim();
+const metrics=p=>ed(p).evaluate(x=>({text:(x.textContent||'').replace(/\u00ad/g,'').replace(/\s+/gu,' ').trim(),tables:x.querySelectorAll('table').length,images:x.querySelectorAll('img').length,blocks:x.children.length}));
+async function seed(p,html){await ed(p).evaluate((x,markup)=>{x.innerHTML=markup;x.dispatchEvent(new Event('input',{bubbles:true}))},html)}
+async function select(p,selector){await ed(p).evaluate((x,selector)=>{const node=x.querySelector(selector);if(!node)throw Error('missing test selector '+selector);x.focus();const range=document.createRange();range.selectNodeContents(node);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);document.dispatchEvent(new Event('selectionchange'))},selector)}
+async function main(){
+ const acquired=acquire();await new Promise(r=>server.listen(0,'127.0.0.1',r));url='http://127.0.0.1:'+server.address().port+'/AlpineOffice-Web/';
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+
+
+
+
+
+ await acquired;
+ const pick=async(p,a,b=a,collapse=false)=>ed(p).evaluate((x,{a,b,collapse})=>{const ps=[...x.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li')].filter(k=>k.textContent.trim());const start=ps.find(k=>k.textContent.replace(/\u00ad/g,'').trim().startsWith(a)),end=ps.find(k=>k.textContent.replace(/\u00ad/g,'').trim().startsWith(b));if(!start||!end)throw Error('Absatz nicht gefunden: '+a+' / '+b);x.focus();const r=document.createRange();r.setStart(start,0);r.setEnd(end,end.childNodes.length);if(collapse)r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))},{a,b,collapse});
+ const applyNumber=async(p,label,val)=>{const input=p.getByRole('spinbutton',{name:label,exact:true});await input.fill(String(val));await input.press('Enter')};
+ const findP=(p,text)=>ed(p).locator('p,h1,h2,h3,h4,h5,h6,li').filter({hasText:text}).first();
+ await run('Matterhorn – Texte, Seitenränder und Einzüge',async(p)=>{
+ await openFile(p,sourceStatus.get('Matterhorn'));await tab(p,'Start');await ed(p).evaluate(x=>{x.focus();const r=document.createRange();r.selectNodeContents(x);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});await p.getByRole('combobox',{name:'Schriftart',exact:true}).selectOption('Calibri');await p.getByRole('combobox',{name:'Schriftgröße',exact:true}).selectOption('12');
+ await tab(p,'Layout');await applyNumber(p,'Abstand danach (pt)',18);
+ await tab(p,'Start');await pick(p,'Das Matterhorn');await p.getByRole('combobox',{name:'Schriftart',exact:true}).selectOption('Cambria');await p.getByRole('combobox',{name:'Schriftgröße',exact:true}).selectOption('20');
+ await pick(p,'Erstbesteigung 1865');await btn(p,'Überschrift 1').click();await pick(p,'Matterhorn-Besteigung heute');await btn(p,'Überschrift 1').click();await pick(p,'Besichtigung des Matterhorns');await btn(p,'Überschrift 1').click();
+ await tab(p,'Layout');await btn(p,'Benutzerdefinierte Seitenränder').click();await p.getByLabel('Oben (cm)').fill('2');await p.getByLabel('Unten (cm)').fill('2');await btn(p,'Bestätigen').click();
+ await pick(p,'ist mit 4478','Der deutsche Name');await applyNumber(p,'Einzug rechts (cm)',8);
+ await pick(p,'Seit 1857','Drei Tage später');await applyNumber(p,'Einzug rechts (cm)',6);await tab(p,'Start');await btn(p,'Blocksatz').click();
+ const f=await download(p,'Word-Datei (.docx)','Matterhorn-Layout-QA.docx');const x=await xml(await zip(f),'word/document.xml');assert.match(x,/Cambria/);assert.match(x,/Calibri/);assert.match(x,/w:after="360"/);assert.match(x,/w:right="4535|w:right="4536"/);assert.match(x,/w:jc w:val="both"/);assert.match(x,/w:top="1134"/);assert.match(x,/w:bottom="1134"/);await openFile(p,f);assert.match(await ed(p).innerText(),/Matterhorn/);return 'Originaldatei: Schriftarten/-größen, Absatzabstand, 3 Überschriften, 2-cm-Ränder, rechte Einzüge, Blocksatz und DOCX geprüft; Schriftfarbe und Formatpinsel separat';
+ });
+ await run('Matterhorn – Originalbilder, Bildgröße, Umfluss und Rahmen',async(p)=>{
+ await openFile(p,sourceStatus.get('Matterhorn'));for(const [id,prefix] of [['Mountain','ist mit 4478'],['Climbers','Seit 1857'],['Train','Ein Beispiel dafür']]){
+ await pick(p,prefix,prefix,true);await tab(p,'Einfügen');const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'Bild einfügen').click()]);await chooser.setFiles(sourceStatus.get(id));await ed(p).locator('img').last().waitFor();
+ const im=ed(p).locator('img').last();await im.click();await btn(p,'Bild formatieren').click();await p.getByLabel('Bildhöhe (cm)').fill('8');if(id!=='Train'){await p.getByLabel('Textumfluss',{exact:true}).selectOption('front');await p.getByLabel('Horizontaler Abstand (cm)').fill('8')}await btn(p,'Anwenden').click();assert.equal(await im.evaluate(x=>x.style.height),'8cm');
+ if(id!=='Climbers'){await btn(p,'Bildformatvorlagen').click();await btn(p,'Blauer Rahmen').click();assert.equal(await im.getAttribute('data-alp-image-style'),'blue')}
+ }
+ assert.equal(await ed(p).locator('img').count(),3);await tab(p,'Start');const f=await download(p,'Word-Datei (.docx)','Matterhorn-Bilder-QA.docx');const z=await zip(f);const x=await xml(z,'word/document.xml');assert.ok((x.match(/<wp:anchor/g)||[]).length>=2);assert.equal(Object.keys(z.files).filter(n=>n.startsWith('word/media/')&&!n.endsWith('/')).length,3);await openFile(p,f);assert.equal(await ed(p).locator('img').count(),3);return '3 Originalbilder, Höhe 8 cm, 2 vor Text, 2 blaue Rahmen; DOCX enthält native Anker und Bilder';
+ });
+ const summary=report.reduce((a,x)=>(a[x.state]=(a[x.state]||0)+1,a),{});console.log('QA SUMMARY '+JSON.stringify(summary));if(summary.FAIL)process.exitCode=1;
+}
+main().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server.close()});
