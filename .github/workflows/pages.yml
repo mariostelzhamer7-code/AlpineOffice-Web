@@ -151,3 +151,5 @@ jobs:
         id: deploy
 
 # Confirm compact suite rail across small and large displays.
+
+# Recheck decoration dialogs after switching tools.
