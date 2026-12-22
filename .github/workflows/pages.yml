@@ -195,6 +195,8 @@ jobs:
           node --check site/dist/assets/index-*-0198.js
           node --check site/dist/assets/alpinepdf-0198.js
           node --check site/dist/assets/pdf-forms-0198.js
+      - name: Preflight PDF form workflow
+        run: QA_ONLY='Formularregeln, Live-Berechnung' node release-assets/qa-pdf-0198.cjs site/dist
       - name: Test PDF extended editing, signatures, forms and navigation
         run: |
           npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
