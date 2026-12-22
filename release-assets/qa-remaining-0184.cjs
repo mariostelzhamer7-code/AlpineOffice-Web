@@ -39,9 +39,12 @@ async function main(){
   await field.waitFor();const cols=await field.locator('option').allTextContents();const n=await records.locator('option').count();assert.ok(cols.length>=2&&n>=2,'Spalten und Empfänger');
   await close(p);await ed(p).evaluate(x=>{const el=document.createElement('p');el.setAttribute('data-qa-address','1');el.innerHTML='<br>';x.prepend(el);x.dispatchEvent(new Event('input',{bubbles:true}));x.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(true);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});
   await btn(p,'Seriendruckfeld einfügen').click();await field.selectOption(cols[0]);await btn(p,'Feld einfügen').click();assert.ok((await ed(p).innerText()).includes('{{'+cols[0]+'}}'),'UI Feld eingefügt');
-  // Insert all original column names in a separate verification block (does not claim full exercise formatting).
-  await ed(p).evaluate((x,cols)=>{const a=x.firstElementChild;a.textContent='';for(let i=0;i<cols.length;i++){if(i)a.append(document.createElement('br'));a.append(document.createTextNode('{{'+cols[i]+'}}'))}x.dispatchEvent(new Event('input',{bubbles:true}))},cols);
-  await btn(p,'Vorschau Ergebnisse').click();const preview=p.getByLabel('Serienbriefvorschau');await records.selectOption('0');const first=(await preview.innerText()).split('\n').map(s=>s.trim()).filter(Boolean);await records.selectOption('1');const second=(await preview.innerText()).split('\n').map(s=>s.trim()).filter(Boolean);
+  // Replace only the isolated test-field paragraph using the real address-block command.
+  await ed(p).evaluate((x,token)=>{const a=[...x.querySelectorAll('p,div')].find(el=>el.textContent.trim()===token);if(!a)throw Error('test field paragraph not found');x.focus();const r=document.createRange();r.selectNodeContents(a);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))},'{{'+cols[0]+'}}');
+  await btn(p,'Adressblock').click();await p.getByLabel('Adressblock-Vorlage').fill(cols.map(c=>'{{'+c+'}}').join('\n'));await btn(p,'Einfügen').click();
+  for(const col of cols)assert.ok((await ed(p).innerText()).includes('{{'+col+'}}'),'Adressfeld im Dokument');
+  await p.waitForTimeout(500);
+  await btn(p,'Vorschau Ergebnisse').click();const preview=p.getByLabel('Serienbriefvorschau');await records.selectOption('0');const first=(await preview.textContent()).split('\n').map(s=>s.trim()).filter(Boolean);await records.selectOption('1');const second=(await preview.textContent()).split('\n').map(s=>s.trim()).filter(Boolean);
   assert.notDeepEqual(first,second,'unterschiedliche Datensätze');assert.ok(!first.join('').includes('{{')&&!second.join('').includes('{{'),'Platzhalter ersetzt');
   await p.getByLabel('Von Datensatz').fill('1');await p.getByLabel('Bis Datensatz').fill('2');
   const f=await download(p,'Auswahl als DOCX',docId+'-QA.docx');const z=await zip(f);const x=await xml(z,'word/document.xml');assert.doesNotMatch(x,/\{\{/);assert.match(x,/<w:br/);
