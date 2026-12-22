@@ -205,3 +205,5 @@ jobs:
 # Recheck direct image movement with visible scroll target and signature.
 
 # Recheck original glyph mappings, native wrapping and detailed PDF/A validation.
+
+# Rebuild with published PDF import adapter and portable update endpoint.
