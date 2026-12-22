@@ -125,7 +125,7 @@ export async function editNativeText(doc,p,lib,obj,opt){
  const font=await doc.embedFont(opt.font),k=p.node.newFontDictionary(font.name,font.ref),size=num(opt.size),x=num(opt.x),y=num(opt.y);
  if(size<1||size>200)throw Error('Schriftgröße muss zwischen 1 und 200 pt liegen.');
  const xy=point(inverse(obj.parent||identity),x,y),tm=obj.tm||identity,step=(obj.step||size*1.25)*(size/(obj.size||size)),lines=String(opt.text).split(/\r?\n/),c=hexColor(opt.color,lib);
- const ops=lines.map((line,i)=>{const a=[...tm.slice(0,4),xy[0]-tm[2]*step*i,xy[1]-tm[3]*step*i];return 'q\nBT\n'+[c.red,c.green,c.blue].map(fmt).join(' ')+' rg\n'+k+' '+fmt(size)+' Tf\n'+a.map(fmt).join(' ')+' Tm\n'+String(font.encodeText(line))+' Tj\nET\nQ'}).join('\n');
+ const ops='q\nBT\n'+[c.red,c.green,c.blue].map(fmt).join(' ')+' rg\n'+k+' '+fmt(size)+' Tf\n'+lines.map((line,i)=>{const a=[...tm.slice(0,4),xy[0]-tm[2]*step*i,xy[1]-tm[3]*step*i];return a.map(fmt).join(' ')+' Tm\n'+String(font.encodeText(line))+' Tj'}).join('\n')+'\nET\nQ';
  // Retain original non-paint text-state operations for subsequent content.
  replaceBlock(doc,p,lib,obj,(obj.empty||'')+'\n'+ops);
 }
