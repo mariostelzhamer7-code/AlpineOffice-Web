@@ -41,7 +41,7 @@ async function main(){
   await btn(p,'Seriendruckfeld einfügen').click();await field.selectOption(cols[0]);await btn(p,'Feld einfügen').click();assert.ok((await ed(p).innerText()).includes('{{'+cols[0]+'}}'),'UI Feld eingefügt');
   // Replace only the isolated test-field paragraph using the real address-block command.
   await ed(p).evaluate((x,token)=>{const a=[...x.querySelectorAll('p,div')].find(el=>el.textContent.trim()===token);if(!a)throw Error('test field paragraph not found');x.focus();const r=document.createRange();r.selectNodeContents(a);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))},'{{'+cols[0]+'}}');
-  await btn(p,'Adressblock').click();await p.getByLabel('Adressblock-Vorlage').fill(cols.map(c=>'{{'+c+'}}').join('\n'));await btn(p,'Einfügen').click();
+  await btn(p,'Adressblock').click();await p.getByLabel('Adressblock-Vorlage').fill(cols.map(c=>'{{'+c+'}}').join('\n'));await dialog(p).getByRole('button',{name:'Einfügen',exact:true}).click();
   for(const col of cols)assert.ok((await ed(p).innerText()).includes('{{'+col+'}}'),'Adressfeld im Dokument');
   await p.waitForTimeout(500);
   await btn(p,'Vorschau Ergebnisse').click();const preview=p.getByLabel('Serienbriefvorschau');await records.selectOption('0');const first=(await preview.textContent()).split('\n').map(s=>s.trim()).filter(Boolean);await records.selectOption('1');const second=(await preview.textContent()).split('\n').map(s=>s.trim()).filter(Boolean);
