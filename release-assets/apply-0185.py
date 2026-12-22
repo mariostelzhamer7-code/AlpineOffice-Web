@@ -9,8 +9,8 @@ def replace(old,new):
  s=s.replace(old,new,1)
 a=s.index('fn={initial:()=>({pdf:');b=s.index('},pn={',a)+1
 s=s[:a]+'''fn={initial:()=>({pdf:""}),valid:e=>typeof e.pdf==="string"&&/^(?:[\\w+/]{4})*(?:[\\w+/]{2}==|[\\w+/]{3}=)?$/.test(e.pdf),render(ctx){return renderAlpinePDF(ctx,{lib:dn,encode:o,decode:s,download:n})}}'''+s[b:]
-s='import {renderAlpinePDF} from "./alpinepdf-0185.js";\n'+s
-replace('openPrint:g,keepURL:', '''openPrint:g,openPdf:()=>Jn(".pdf,application/pdf",Xn),newPdf:()=>Q("pdf"),importPdf:async(bytes,title)=>{if(bytes.length>25*1024*1024)throw Error("PDF überschreitet 25 MB.");await (await dn()).PDFDocument.load(bytes);await Q("pdf",String(title||"PDF-Dokument").slice(0,200),{pdf:o(bytes)})},recents:n.kind==="pdf"?[...q.values()].filter(item=>item.kind==="pdf"&&item.data.pdf).sort((a,b)=>b.updated-a.updated).map(({id,title})=>({id,title})):[],openRecent:id=>Gn(id),keepURL:''')
+s='import {renderAlpinePDF} from "./alpinepdf-0185.js";\nasync function alpOpenPdfBytes(bytes,title){if(bytes.length>25*1024*1024)throw Error("PDF überschreitet 25 MB.");await (await dn()).PDFDocument.load(bytes);await Q("pdf",String(title||"PDF-Dokument").slice(0,200),{pdf:o(bytes)})}\n'+s
+replace('openPrint:g,keepURL:', '''openPrint:g,openPdf:()=>Jn(".pdf,application/pdf",Xn),newPdf:async()=>{const lib=await dn(),doc=await lib.PDFDocument.create();doc.addPage(lib.PageSizes.A4);await alpOpenPdfBytes(await doc.save(),"PDF-Dokument")},importPdf:alpOpenPdfBytes,recents:n.kind==="pdf"?[...q.values()].filter(item=>item.kind==="pdf"&&item.data.pdf).sort((a,b)=>b.updated-a.updated).map(({id,title})=>({id,title})):[],openRecent:id=>Gn(id),keepURL:''')
 replace('class:`workspace`,style:`--module:`+i','class:n.kind==="pdf"?"workspace alp-pdf-workspace":`workspace`,style:`--module:`+i')
 replace('q.get(Y)?.kind===`writer`?`suite suite-writer`:`suite`','q.get(Y)?.kind===`writer`?`suite suite-writer`:q.get(Y)?.kind==="pdf"?"suite suite-pdf":`suite`')
 replace('yn=`0.1.84`','yn=`0.1.85`')
