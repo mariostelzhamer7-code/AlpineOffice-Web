@@ -1,0 +1,216 @@
+import {parseVector,vectorSource} from "./pdf-graphics-0196.js";
+/* Native editing of isolated, simple content objects. No rasterization or cover-up. */
+const N='[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)';
+const number= new RegExp('^'+N+'$');
+const num=v=>{const n=Number(v);if(!Number.isFinite(n))throw Error('Ungültiger Zahlenwert.');return n};
+const hexColor=(v,l)=>l.rgb(...[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255));
+const rgbHex=vals=>'#'+vals.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
+const fmt=n=>String(Math.round(n*1e5)/1e5);
+const matrix=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+const builtin=['Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique','Times-Roman','Times-Bold','Times-Italic','Times-BoldItalic','Courier','Courier-Bold','Courier-Oblique','Courier-BoldOblique'];
+export const pdfFontChoices=builtin;
+function tokens(s){
+ const out=[];let i=0;
+ while(i<s.length){const c=s[i];if(/\s/.test(c)||c==='\0'){i++;continue}if(c==='%'){while(i<s.length&&!/[\r\n]/.test(s[i]))i++;continue}const start=i;
+ if(c==='('){let depth=1;i++;while(i<s.length&&depth){if(s[i]==='\\'){i+=2;continue}if(s[i]==='(')depth++;if(s[i]===')')depth--;i++}if(depth)return null}
+ else if(c==='<'&&s[i+1]!=='<'){i=s.indexOf('>',i+1);if(i<0)return null;i++}
+ else if(s.slice(i,i+2)==='<<'||s.slice(i,i+2)==='>>')i+=2;
+ else if('[]{}<>'.includes(c))i++;
+ else {if(c==='/')i++;while(i<s.length&&!/[\s\0()[\]{}<>/%]/.test(s[i]))i++;if(i===start)i++}
+ const t=s.slice(start,i);if(t==='BI'||t==='ID'||t==='EI')return null;out.push({t,start,end:i});
+ }
+ return out;
+}
+const identity=[1,0,0,1,0,0];
+const near=(a,b,tol=1e-5)=>Math.abs(a-b)<tol;
+const point=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+function inverse(m){const d=m[0]*m[3]-m[1]*m[2];if(Math.abs(d)<1e-8)throw Error('Nicht invertierbare Grafiktransformation.');return [m[3]/d,-m[1]/d,-m[2]/d,m[0]/d,(m[2]*m[5]-m[3]*m[4])/d,(m[1]*m[4]-m[0]*m[5])/d]}
+function decodeString(s){
+ if(s[0]==='<'){let h=s.slice(1,-1).replace(/\s/g,'');if(!/^[a-f0-9]*$/i.test(h))return null;if(h.length%2)h+='0';return new TextDecoder('windows-1252').decode(Uint8Array.from(h.match(/../g)||[],v=>parseInt(v,16)))}
+ if(s[0]==='('){let v=s.slice(1,-1),out=[];for(let i=0;i<v.length;i++){let c=v[i];if(c!=='\\'){out.push(c.charCodeAt(0)&255);continue}c=v[++i];if(c==='\r'){if(v[i+1]==='\n')i++;continue}if(c==='\n')continue;if(/[0-7]/.test(c||'')){let o=c;while(o.length<3&&/[0-7]/.test(v[i+1]||''))o+=v[++i];out.push(parseInt(o,8)&255);continue}out.push(({n:10,r:13,t:9,b:8,f:12})[c]??(c||'').charCodeAt(0))}return new TextDecoder('windows-1252').decode(Uint8Array.from(out))}return null
+}
+function parseText(t,resources,lib,parent,items,baseColor=[0,0,0]){
+ if(t[0]!=='BT'||t.at(-1)!=='ET')return null;
+ let font,sz,tm=identity.slice(),line=identity.slice(),leading=0,color=baseColor.slice(),spacing={tc:0,tw:0,tz:100},seen=false,shown=[],empty=[],i=1;
+ const numbers=(n)=>t.slice(i,i+n).length===n&&t.slice(i,i+n).every(v=>number.test(v));
+ const move=(x,y)=>{line=matrix(line,[1,0,0,1,x,y]);tm=line.slice()};
+ while(i<t.length-1){
+  if(t[i]==='T*'){move(0,-leading);empty.push('T*');i++;continue}
+  if(numbers(3)&&t[i+3]==='rg'&&!seen){color=t.slice(i,i+3).map(Number);empty.push(...t.slice(i,i+4));i+=4;continue}
+  if(numbers(1)&&t[i+1]==='g'&&!seen){color=Array(3).fill(+t[i]);empty.push(...t.slice(i,i+2));i+=2;continue}
+  if(t[i].startsWith('/')&&numbers(0)&&number.test(t[i+1])&&t[i+2]==='Tf'&&!seen){font=t[i];sz=+t[i+1];empty.push(...t.slice(i,i+3));i+=3;continue}
+  if(numbers(1)&&['Tc','Tw','Tz'].includes(t[i+1])&&!seen){spacing[t[i+1].toLowerCase()]=+t[i];empty.push(...t.slice(i,i+2));i+=2;continue}
+  if(numbers(1)&&['Tr','Ts'].includes(t[i+1])&&!seen&&+t[i]===0){empty.push(...t.slice(i,i+2));i+=2;continue}
+  if(numbers(1)&&t[i+1]==='TL'){leading=+t[i];empty.push(...t.slice(i,i+2));i+=2;continue}
+  if(numbers(6)&&t[i+6]==='Tm'){tm=t.slice(i,i+6).map(Number);line=tm.slice();empty.push(...t.slice(i,i+7));i+=7;continue}
+  if(numbers(2)&&['Td','TD'].includes(t[i+2])){if(t[i+2]==='TD')leading=-Number(t[i+1]);move(+t[i],+t[i+1]);empty.push(...t.slice(i,i+3));i+=3;continue}
+  let str=null,rawGlyph=null;
+  if((t[i].startsWith('<')||t[i].startsWith('('))&&t[i+1]==='Tj'){str=decodeString(t[i]);rawGlyph=t[i];empty.push('<>','Tj');i+=2}
+  else if(t[i]==='['){const values=[],parts=[];let j=i+1;while(j<t.length-1&&t[j]!==']'){const v=t[j++];if(v.startsWith('<')||v.startsWith('(')){const dec=decodeString(v);if(dec===null)return null;values.push(dec);parts.push(v)}else if(number.test(v)){if(+v < -200)values.push(' ')}else return null}if(t[j]!==']'||t[j+1]!=='TJ')return null;str=values.join('');if(parts.every(x=>/^<[0-9a-f\s]+>$/i.test(x)))rawGlyph='<'+parts.map(x=>x.slice(1,-1).replace(/\s/g,'')).join('')+'>';empty.push('[]','TJ');i=j+2}
+  else return null;
+  if(str===null||!font||!sz)return null;if(str.length){shown.push({str,tm:tm.slice(),rawGlyph});seen=true}
+ }
+ if(!shown.length||!font||sz<=0)return null;
+ const fonts=resources.lookupMaybe(lib.PDFName.of('Font'),lib.PDFDict),d=fonts?.lookupMaybe(lib.PDFName.of(font.slice(1)),lib.PDFDict);if(!d)return null;
+ const subtype=d.get(lib.PDFName.of('Subtype'))?.toString(),base=d.get(lib.PDFName.of('BaseFont'))?.toString().slice(1),encoding=d.get(lib.PDFName.of('Encoding'))?.toString();
+ const fref=fonts.get(lib.PDFName.of(font.slice(1))),fontRef=fref instanceof lib.PDFRef?String(fref):'direct:'+font;const standard=subtype==='/Type1'&&builtin.includes(base)&&encoding==='/WinAnsiEncoding';const first=shown[0].tm;
+ if(Math.abs(first[0]*first[3]-first[1]*first[2])<1e-8)return null;
+ // Only one run or regularly spaced, parallel lines. Do not silently flatten mixed formatting.
+ let step=sz*1.25;
+ if(shown.length>1){const inv=inverse(first);const dist=point(inv,shown[1].tm[4],shown[1].tm[5]);step=-dist[1];if(step<=0||Math.abs(dist[0])>.01)return null;for(let k=1;k<shown.length;k++){const a=shown[k].tm,v=point(inv,a[4],a[5]);if(a.slice(0,4).some((n,j)=>!near(n,first[j]))||Math.abs(v[0])>.01||Math.abs(v[1]+step*k)>.05)return null}}
+ const lines=[];const glyphMap={};let nativeWidth=0;for(const run of shown){if(standard){if(run.str.includes('\ufffd'))return null;lines.push(run.str)}else{
+   // For embedded/subset fonts use the renderer's Unicode mapping only when a unique
+   // text item has the same baseline origin. Otherwise decline rather than corrupt.
+   const pos=point(parent,run.tm[4],run.tm[5]),candidates=(items||[]).filter(v=>v.str?.trim()&&v.transform&&Math.hypot(v.transform[4]-pos[0],v.transform[5]-pos[1])<.6);
+   if(candidates.length!==1)return null;const item=candidates[0];lines.push(item.str);nativeWidth=Math.max(nativeWidth,item.width||0);
+   if(subtype==='/Type0'&&encoding==='/Identity-H'&&run.rawGlyph?.startsWith('<')){
+    const codes=run.rawGlyph.slice(1,-1).replace(/\s/g,'').match(/.{4}/g)||[],chars=Array.from(item.str);
+    if(codes.length===chars.length&&codes.join('').length===run.rawGlyph.slice(1,-1).replace(/\s/g,'').length){
+     for(let j=0;j<chars.length;j++){const c=chars[j],v=codes[j];if(glyphMap[c]&&glyphMap[c]!==v)glyphMap[c]=null;else if(!(c in glyphMap))glyphMap[c]=v}
+    }
+   }
+ }}
+ const [x,y]=point(parent,first[4],first[5]);
+ return {kind:'text',text:lines.join('\n'),x,y,size:sz,font:standard?base:'Helvetica',originalFont:base||font,fontFallback:!standard,glyphMap,fontKey:font,nativeWidth,fontRef,spacing,color:rgbHex(color),tm:first,parent,step,empty:'BT\n'+empty.join(' ')+'\nET'}
+}
+function parseImage(t,resources,lib,parent){
+ if(t[0]!=='q'||t.at(-1)!=='Q')return null;let m=identity.slice(),i=1,crop=[0,0,0,0];
+ while(i<t.length-1&&t.slice(i,i+6).length===6&&t.slice(i,i+6).every(v=>number.test(v))&&t[i+6]==='cm'){m=matrix(m,t.slice(i,i+6).map(Number));i+=7}
+ if(t.slice(i,i+7).join(' ')==='0 0 1 1 re W n'){
+  i+=7;if(t.slice(i,i+6).length!==6||!t.slice(i,i+6).every(v=>number.test(v))||t[i+6]!=='cm')return null;
+  const [sx,b,c,sy,tx,ty]=t.slice(i,i+6).map(Number);if(sx<1||sy<1||!near(b,0)||!near(c,0))return null;
+  const left=-tx/sx,bottom=-ty/sy,right=1-1/sx-left,top=1-1/sy-bottom;if([left,top,right,bottom].some(z=>z<-.0001||z>=1))return null;crop=[left,top,right,bottom].map(v=>Math.max(0,+((v*100).toFixed(3))));i+=7
+ }
+ if(i!==t.length-3||!t[i].startsWith('/')||t[i+1]!=='Do')return null;
+ const name=t[i],xs=resources.lookupMaybe(lib.PDFName.of('XObject'),lib.PDFDict),object=xs?.lookup(lib.PDFName.of(name.slice(1)));
+ if(!object?.dict||object.dict.get(lib.PDFName.of('Subtype'))?.toString()!=='/Image')return null;
+ const global=matrix(parent,m),w=Math.hypot(global[0],global[1]),h=Math.hypot(global[2],global[3]);if(w<.01||h<.01||Math.abs(global[0]*global[2]+global[1]*global[3])/(w*h)>1e-4)return null;
+ return {kind:'image',name,x:global[4],y:global[5],width:w,height:h,angle:Math.atan2(global[1],global[0])*180/Math.PI,flip:global[0]*global[3]-global[1]*global[2]<0,parent,crop,pixelWidth:object.dict.lookupMaybe(lib.PDFName.of('Width'),lib.PDFNumber)?.asNumber(),pixelHeight:object.dict.lookupMaybe(lib.PDFName.of('Height'),lib.PDFNumber)?.asNumber()}
+}
+const binaryString=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return s};
+const binaryBytes=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
+function contentStreams(doc,p,lib){const contents=p.node.get(lib.PDFName.of('Contents'));if(!contents)return [];const v=doc.context.lookup(contents);return v instanceof lib.PDFArray?Array.from({length:v.size()},(_,i)=>v.get(i)):[contents]}
+export function scanNativeObjects(doc,p,lib,kind,items=[]){
+ const resources=p.node.Resources();if(!resources)return [];const matches=[],refs=contentStreams(doc,p,lib);
+ // Track graphics state across adjacent content streams, including outer q/cm wrappers.
+ let ctm=identity.slice(),stack=[],valid=true,fillColor=[0,0,0];
+ for(let stream=0;stream<refs.length;stream++){try{const st=doc.context.lookup(refs[stream]);const data=st instanceof lib.PDFRawStream?lib.decodePDFRawStream(st).decode():st instanceof lib.PDFContentStream?st.getUnencodedContents():null;if(!data){valid=false;continue}if(data.length>8*1024*1024){valid=false;continue}const s=binaryString(data),ts=tokens(s);if(!ts){valid=false;continue}
+ const emit=(match,a,b)=>{if(match&&valid)matches.push({...match,stream,ref:String(refs[stream]),start:a,end:b,original:s.slice(a,b)})};
+ // Our text boxes carry layout metadata in a PDF comment; the visible text remains native.
+ if(kind==='text'&&s.startsWith('% AlpineTextBox:')){const end=s.indexOf('\n'),meta=decodeBox(s.slice('% AlpineTextBox:'.length,end));if(meta){emit({...meta,kind:'textbox',parent:ctm.slice()},0,s.length);continue}}
+ let operands=[];
+ for(let i=0;i<ts.length;i++){const t=ts[i].t;
+  if(t==='q'){stack.push({ctm:ctm.slice(),fillColor:fillColor.slice(),start:i,stream,valid});operands=[]}
+  else if(t==='Q'){const prev=stack.pop();if(!prev){valid=false;continue}if(['image','vector','graphic'].includes(kind)&&prev.stream===stream&&prev.valid){const a=prev.start,t=ts.slice(a,i+1).map(z=>z.t),obj=(kind!=='vector'?parseImage(t,resources,lib,prev.ctm):null)||(kind!=='image'?parseVector(t,prev.ctm):null);if(obj)emit({...obj,depth:stack.length},ts[a].start,ts[i].end)}ctm=prev.ctm;fillColor=prev.fillColor;valid=prev.valid;operands=[]}
+  else if(t==='cm'){if(operands.length===6&&operands.every(v=>number.test(v)))ctm=matrix(ctm,operands.map(Number));else valid=false;operands=[]}
+  else if(t==='rg'&&operands.length===3){fillColor=operands.map(Number);operands=[]}
+  else if(t==='g'&&operands.length===1){fillColor=Array(3).fill(+operands[0]);operands=[]}
+  else if(t==='BT'){let j=i+1;while(j<ts.length&&ts[j].t!=='ET')j++;if(j===ts.length){valid=false;break}if(kind==='text')emit(parseText(ts.slice(i,j+1).map(x=>x.t),resources,lib,ctm,items,fillColor),ts[i].start,ts[j].end);i=j;operands=[]}
+  else if(number.test(t))operands.push(t);else operands=[];
+ }
+ }catch{/* unknown stream or resources; do not modify */valid=false}}
+ if(kind==='text'){
+ const maps=new Map();for(const o of matches)if(o.fontFallback&&o.fontRef){let m=maps.get(o.fontRef);if(!m){m=Object.create(null);maps.set(o.fontRef,m)}for(const [ch,code] of Object.entries(o.glyphMap||{})){if(ch in m&&m[ch]!==code)m[ch]=null;else if(!(ch in m))m[ch]=code}}
+ for(const o of matches){if(o.fontFallback&&maps.has(o.fontRef))o.glyphMap=maps.get(o.fontRef)}
+ }
+ return matches
+}
+function replaceBlock(doc,p,lib,obj,newSource){
+ const refs=contentStreams(doc,p,lib),index=refs.findIndex(r=>String(r)===obj.ref);if(index<0)throw Error('PDF-Inhaltsstrom nicht mehr vorhanden.');const old=doc.context.lookup(refs[index]);const s=binaryString(lib.decodePDFRawStream(old).decode());if(s.slice(obj.start,obj.end)!==obj.original)throw Error('Das PDF-Objekt wurde inzwischen verändert.');
+ const next=s.slice(0,obj.start)+newSource+s.slice(obj.end);refs[index]=doc.context.register(doc.context.flateStream(binaryBytes(next)));p.node.set(lib.PDFName.of('Contents'),doc.context.obj(refs));
+}
+function decodeBox(encoded){try{const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))));if(typeof data.text!=='string'||data.text.length>10000||!builtin.includes(data.font)||!/^#[0-9a-f]{6}$/i.test(data.color)||!['x','y','width','height','size'].every(k=>Number.isFinite(data[k])))return null;return data}catch{return null}}
+function encodeBox(o){const data=new TextEncoder().encode(JSON.stringify(o));return btoa(binaryString(data))}
+function wrappedLines(text,font,size,width){return wrapMeasured(text,s=>font.widthOfTextAtSize(s,size),width)}
+async function boxSource(doc,p,lib,opt){
+ const o={text:String(opt.text),font:opt.font,color:opt.color,size:num(opt.size),x:num(opt.x),y:num(opt.y),width:num(opt.width),height:num(opt.height)};
+ if(!builtin.includes(o.font)||o.size<1||o.size>200||o.width<8||o.height<8||o.text.length>10000)throw Error('Ungültige Textfeldgröße oder Text.');
+ const font=await doc.embedFont(o.font),lines=wrappedLines(o.text,font,o.size,o.width-4),lineHeight=o.size*1.25;if(lines.length*lineHeight>o.height-2)throw Error('Der Text passt nicht in das Feld. Bitte vergrößern oder Schrift verkleinern.');
+ const key=p.node.newFontDictionary(font.name,font.ref),ops=lines.map((line,i)=>lib.drawText(font.encodeText(line),{font:key,size:o.size,color:hexColor(o.color,lib),x:o.x+2,y:o.y+o.height-o.size-2-i*lineHeight,rotate:lib.degrees(0),xSkew:lib.degrees(0),ySkew:lib.degrees(0)}).map(String).join('\n')).join('\n');
+ return '% AlpineTextBox:'+encodeBox(o)+'\n'+ops+'\n'
+}
+export async function addTextBox(doc,p,lib,opt){const source=await boxSource(doc,p,lib,opt);p.node.addContentStream(doc.context.register(doc.context.flateStream(binaryBytes(source))))}
+
+// CID widths are specified in thousandths of the text unit. Use the actual PDF
+// descendant dictionary; reject unknown encodings instead of guessing glyph widths.
+function cidFontMetrics(p,lib,obj){
+ const N=lib.PDFName.of,fonts=p.node.Resources()?.lookupMaybe(N('Font'),lib.PDFDict),d=fonts?.lookupMaybe(N(obj.fontKey.slice(1)),lib.PDFDict);
+ if(!d||d.get(N('Subtype'))?.toString()!=='/Type0'||d.get(N('Encoding'))?.toString()!=='/Identity-H')throw Error('Diese Originalschrift kann noch nicht sicher bearbeitet werden. Bitte eine Ersatzschrift ausdrücklich auswählen.');
+ const kid=d.lookupMaybe(N('DescendantFonts'),lib.PDFArray)?.lookup(0,lib.PDFDict);
+ if(!kid)throw Error('Schriftinformationen fehlen.');
+ const dw=kid.lookupMaybe(N('DW'),lib.PDFNumber)?.asNumber()??1000,w=kid.lookupMaybe(N('W'),lib.PDFArray),widths=new Map(),ranges=[];
+ if(!Number.isFinite(dw)||dw<0||dw>10000)throw Error('Ungültige Schriftmetriken.');
+ if(w){for(let i=0;i<w.size();){const first=w.lookup(i++,lib.PDFNumber).asNumber(),val=w.lookup(i++);if(val instanceof lib.PDFArray){for(let j=0;j<val.size();j++)widths.set(first+j,val.lookup(j,lib.PDFNumber).asNumber())}else if(val instanceof lib.PDFNumber){const last=val.asNumber(),width=w.lookup(i++,lib.PDFNumber).asNumber();ranges.push([first,last,width])}else throw Error('Unbekannte Schriftmetriken.');}}
+ return code=>{const cid=parseInt(code,16),v=widths.get(cid)??ranges.find(([a,b])=>cid>=a&&cid<=b)?.[2]??dw;if(!Number.isFinite(v)||v<0||v>10000)throw Error('Ungültige Zeichenbreite.');return v}
+}
+export function wrapMeasured(text,measure,width){
+ const rows=[];for(const para of text.split(/\r?\n/)){let row='';for(const part of para.split(/( +)/)){if(!part)continue;const candidate=row+part;if(measure(candidate)<=width){row=candidate;continue}if(row.trimEnd())rows.push(row.trimEnd());row='';if(!part.trim())continue;for(const c of part){if(measure(c)>width)throw Error('Ein Zeichen ist breiter als der verfügbare Textbereich.');if(row&&measure(row+c)>width){rows.push(row);row=''}row+=c}}rows.push(row.trimEnd())}return rows
+}
+export function embeddedTextSource(doc,p,lib,obj,opt){
+ const text=String(opt.text),size=num(opt.size),x=num(opt.x),y=num(opt.y),tm=obj.tm||identity,parent=obj.parent||identity,scale=Math.hypot(...matrix(parent,tm).slice(0,2)),step=(obj.step||obj.size*1.25)*size/obj.size;
+ if(size<1||size>200||text.length>10000||!Number.isFinite(scale)||scale<.001)throw Error('Ungültige Textgröße.');
+ const horizontal=near(tm[1],0)&&near(tm[2],0)&&near(parent[1],0)&&near(parent[2],0)&&tm[0]>0&&tm[3]>0&&parent[0]>0&&parent[3]>0;
+ const metrics=cidFontMetrics(p,lib,obj),g=obj.glyphMap||{},chars=Array.from(text).filter(c=>c!=='\n'&&c!=='\r'),missing=[...new Set(chars.filter(c=>!(/^[0-9a-f]{4}$/i.test(g[c]||''))))];
+ if(missing.length)throw Error('Originalschrift enthält nicht alle benötigten Zeichen ('+missing.slice(0,12).join(', ')+'). Unter Textobjekte / Formatierung kannst du eine Ersatzschrift auswählen.');
+ const {tc=0,tw=0,tz=100}=obj.spacing||{};if(!(tz>0&&tz<=1000))throw Error('Nicht unterstützte Zeichenskalierung.');
+ const measure=s=>Array.from(s).reduce((sum,c)=>sum+metrics(g[c]||'0000')*size/1000+tc,0)*tz/100;
+ const crop=p.getCropBox(),max=Number(opt.wrapWidth)||Math.max(20,crop.x+crop.width-x-12),lines=opt.wrap&&horizontal?wrapMeasured(text,measure,max/scale):text.split(/\r?\n/);
+ if(!horizontal&&lines.length>obj.text.split('\n').length)throw Error('Umbruch bei gedrehtem Text wird noch nicht unterstützt.');
+ const vertical=Math.hypot(...matrix(parent,tm).slice(2,4)),limit=Number(opt.maxLines)||Infinity;
+ if(lines.length>limit||horizontal&&y-step*vertical*(lines.length-1)<crop.y+4)throw Error('Der Text passt nicht in den ausgewählten Bereich.');
+ const xy=point(inverse(parent),x,y),c=hexColor(opt.color,lib),k=obj.fontKey;
+ return 'q\nBT\n'+[c.red,c.green,c.blue].map(fmt).join(' ')+' rg\n'+k+' '+fmt(size)+' Tf\n'+fmt(tc)+' Tc\n'+fmt(tw)+' Tw\n'+fmt(tz)+' Tz\n'+lines.map((row,i)=>[...tm.slice(0,4),xy[0]-tm[2]*step*i,xy[1]-tm[3]*step*i].map(fmt).join(' ')+' Tm\n<'+Array.from(row,ch=>g[ch]).join('')+'> Tj').join('\n')+'\nET\nQ';
+}
+
+export async function editNativeText(doc,p,lib,obj,opt){
+ if(obj.kind==='textbox'){replaceBlock(doc,p,lib,obj,await boxSource(doc,p,lib,opt));return}
+ if(!builtin.includes(opt.font))throw Error('Schriftart wird nicht unterstützt.');
+ const text=String(opt.text),unchangedFormat=opt.font===obj.font&&num(opt.size)===obj.size&&opt.color===obj.color&&num(opt.x)===obj.x&&num(opt.y)===obj.y;
+ // The original embedded font is the default. Unknown glyphs require an explicit
+ // replacement-font selection, rather than silently changing the page appearance.
+ if(obj.fontFallback&&!opt.replaceFont){
+  const source=embeddedTextSource(doc,p,lib,obj,{...opt,text});
+  replaceBlock(doc,p,lib,obj,(obj.empty||'')+'\n'+source);return
+ }
+ // A single Tj run in the identical original standard font can be edited in place,
+ // retaining character and word spacing, horizontal scaling, and text matrix.
+ if(!obj.fontFallback&&opt.font===obj.font&&num(opt.size)===obj.size&&opt.color===obj.color&&num(opt.x)===obj.x&&num(opt.y)===obj.y&&!/[\r\n]/.test(String(opt.text))){
+  const ts=tokens(obj.original)||[],shown=ts.filter(t=>['Tj','TJ'].includes(t.t));if(shown.length===1&&shown[0].t==='Tj'){const i=ts.indexOf(shown[0]),operand=ts[i-1];if(operand&&(operand.t.startsWith('(')||operand.t.startsWith('<'))){const font=await doc.embedFont(opt.font);const max=Number(opt.wrapWidth)||Math.max(20,p.getCropBox().x+p.getCropBox().width-obj.x-12);if(!opt.wrap||font.widthOfTextAtSize(String(opt.text),obj.size)<=max){const replacement=String(font.encodeText(String(opt.text)));replaceBlock(doc,p,lib,obj,obj.original.slice(0,operand.start)+replacement+obj.original.slice(operand.end));return}}}
+ }
+ const font=await doc.embedFont(opt.font),k=p.node.newFontDictionary(font.name,font.ref),size=num(opt.size),x=num(opt.x),y=num(opt.y);
+ if(size<1||size>200)throw Error('Schriftgröße muss zwischen 1 und 200 pt liegen.');
+ const xy=point(inverse(obj.parent||identity),x,y),tm=obj.tm||identity,step=(obj.step||size*1.25)*(size/(obj.size||size)),lines=opt.wrap?wrappedLines(String(opt.text),font,size,Math.max(20,Number(opt.wrapWidth)||p.getCropBox().x+p.getCropBox().width-x-12)):String(opt.text).split(/\r?\n/),c=hexColor(opt.color,lib);
+ if(lines.length>(Number(opt.maxLines)||Infinity))throw Error('Der Text passt nicht in den ausgewählten Bereich.');
+ if(opt.wrap&&tm[0]===1&&tm[1]===0&&tm[2]===0&&tm[3]===1&&y-step*(lines.length-1)<p.getCropBox().y+4)throw Error('Text passt nicht auf die Seite. Bitte Breite oder Position anpassen.');
+ const ops='q\nBT\n'+[c.red,c.green,c.blue].map(fmt).join(' ')+' rg\n'+k+' '+fmt(size)+' Tf\n'+lines.map((line,i)=>{const a=[...tm.slice(0,4),xy[0]-tm[2]*step*i,xy[1]-tm[3]*step*i];return a.map(fmt).join(' ')+' Tm\n'+String(font.encodeText(line))+' Tj'}).join('\n')+'\nET\nQ';
+ // Retain original non-paint text-state operations for subsequent content.
+ replaceBlock(doc,p,lib,obj,(obj.empty||'')+'\n'+ops);
+}
+export async function editNativeImage(doc,p,lib,obj,opt){
+ let x=num(opt.x),y=num(opt.y),w=num(opt.width),h=num(opt.height);const angle=num(opt.angle)*Math.PI/180;
+ if(w<=0||h<=0||w>10000||h>10000)throw Error('Ungültige Bildgröße.');
+ let name=obj.name;if(opt.file){const raw=new Uint8Array(await opt.file.arrayBuffer());const img=opt.file.type==='image/png'||/\.png$/i.test(opt.file.name)?await doc.embedPng(raw):await doc.embedJpg(raw);name=String(p.node.newXObject('AlpineImage',img.ref));if(opt.fitReplacement){const cw=1-(Number(opt.crop[0])+Number(opt.crop[2]))/100,ch=1-(Number(opt.crop[1])+Number(opt.crop[3]))/100,ratio=img.width*cw/(img.height*ch);if(!(ratio>0))throw Error('Ungültiger Zuschnitt.');const nw=Math.min(w,h*ratio),nh=nw/ratio,dx=(w-nw)/2,dy=(h-nh)/2,sg=obj.flip?-1:1;x+=Math.cos(angle)*dx-Math.sin(angle)*dy*sg;y+=Math.sin(angle)*dx+Math.cos(angle)*dy*sg;w=nw;h=nh}}
+ const [left,top,right,bottom]=opt.crop.map(v=>num(v)/100);if([left,right,top,bottom].some(v=>v<0||v>=1)||left+right>=1||top+bottom>=1)throw Error('Ungültiger Zuschnitt (Ränder zusammen unter 100 %).');
+ const sign=obj.flip?-1:1,fx=opt.mirrorX?-1:1,fy=opt.mirrorY?-1:1,ax=w*Math.cos(angle),ay=w*Math.sin(angle),bx=-sign*h*Math.sin(angle),by=sign*h*Math.cos(angle),global=[fx*ax,fx*ay,fy*bx,fy*by,x+(fx<0?ax:0)+(fy<0?bx:0),y+(fx<0?ay:0)+(fy<0?by:0)],m=matrix(inverse(obj.parent||identity),global);let draw='q\n'+m.map(fmt).join(' ')+' cm\n';
+ if(left||top||right||bottom){const sx=1/(1-left-right),sy=1/(1-top-bottom);draw+='0 0 1 1 re W n\n'+[sx,0,0,sy,-left*sx,-bottom*sy].map(fmt).join(' ')+' cm\n'}
+ draw+=name+' Do\nQ';replaceBlock(doc,p,lib,obj,draw);
+}
+
+export function editNativeVector(doc,p,lib,obj,opt){if(obj.kind!=='vector')throw Error('Keine unterstützte Vektorgrafik.');replaceBlock(doc,p,lib,obj,vectorSource(obj,opt))}
+export function deleteNativeGraphic(doc,p,lib,obj){if(!['vector','image'].includes(obj.kind))throw Error('Nicht unterstütztes Grafikobjekt.');replaceBlock(doc,p,lib,obj,'')}
+export function duplicateNativeGraphic(doc,p,lib,obj,dx=12,dy=-12){if(!['vector','image'].includes(obj.kind))throw Error('Nicht unterstütztes Grafikobjekt.');const m=matrix(inverse(obj.parent),matrix([1,0,0,1,dx,dy],obj.parent));replaceBlock(doc,p,lib,obj,obj.original+'\nq\n'+m.map(fmt).join(' ')+' cm\n'+obj.original+'\nQ')}
+export function reorderNativeGraphic(doc,p,lib,obj,direction){
+ if(![-1,1].includes(direction))throw Error('Ungültige Reihenfolge.');
+ const same=scanNativeObjects(doc,p,lib,'graphic').filter(o=>o.ref===obj.ref&&o.depth===obj.depth&&o.parent.every((n,i)=>near(n,obj.parent[i]))).sort((a,b)=>a.start-b.start),index=same.findIndex(o=>o.start===obj.start&&o.original===obj.original),other=same[index+direction];
+ if(index<0||!other)throw Error('Keine benachbarte, sicher umsortierbare Grafik im gleichen Inhaltsblock.');
+ const a=direction<0?other:obj,b=direction<0?obj:other;
+ const refs=contentStreams(doc,p,lib),old=doc.context.lookup(refs.find(r=>String(r)===a.ref)),data=binaryString(lib.decodePDFRawStream(old).decode()),gap=data.slice(a.end,b.start);
+ if(b.start<a.end||!/^[\s\0]*$/.test(gap))throw Error('Zwischen den Grafiken befinden sich weitere PDF-Inhalte. Reihenfolge bleibt unverändert.');
+ const original=data.slice(a.start,b.end);if(data.slice(a.start,a.end)!==a.original||data.slice(b.start,b.end)!==b.original)throw Error('Grafik wurde inzwischen geändert.');
+ replaceBlock(doc,p,lib,{...a,end:b.end,original},b.original+gap+a.original)
+}
+
+export function addNativeLink(doc,p,lib,rect,url){
+ if(!/^(https?:\/\/|mailto:)/i.test(url))throw Error('Nur HTTP-, HTTPS- und Mailto-Adressen werden unterstützt.');
+ const n=lib.PDFName.of,action=doc.context.obj({S:n('URI'),URI:lib.PDFString.of(url.replace(/[\\()]/g,c=>'\\'+c))}),annot=doc.context.obj({Type:n('Annot'),Subtype:n('Link'),Rect:rect,Border:[0,0,0],A:action});p.node.addAnnot(doc.context.register(annot))
+}
