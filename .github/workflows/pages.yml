@@ -180,12 +180,21 @@ jobs:
           node --check site/dist/assets/pdf-extra-0196.js
           node --check site/dist/assets/pdf-graphics-0196.js
           node --check site/dist/sw.js
+      - name: Add incremental PDF signatures and Austrian branding
+        run: |
+          cp release-assets/pdf-incremental-0197.js release-assets/pdf-verify-0197-core.js release-assets/pdf-verify-0197-entry.js release-assets/pdf-sign-0197-entry.js pdf-local-tools/
+          pdf-local-tools/node_modules/.bin/esbuild pdf-local-tools/pdf-sign-0197-entry.js --bundle --platform=browser --format=esm --inject:./pdf-local-tools/pdf-buffer-0191-shim.js --outfile=pdf-local-tools/pdf-sign-0197-worker.js
+          pdf-local-tools/node_modules/.bin/esbuild pdf-local-tools/pdf-verify-0197-entry.js --bundle --platform=browser --format=esm --inject:./pdf-local-tools/pdf-buffer-0191-shim.js --outfile=pdf-local-tools/pdf-verify-0197-worker.js
+          python3 release-assets/apply-0197.py site/dist release-assets pdf-local-tools/node_modules
+          node --check site/dist/assets/index-*-0197.js
+          node --check site/dist/assets/alpinepdf-0197.js
+          node --check site/dist/assets/pdf-security-0197.js
       - name: Test PDF extended native editing and navigation consistency
         run: |
           npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME_PATH"
-          node release-assets/qa-pdf-0196.cjs site/dist
+          node release-assets/qa-pdf-0197.cjs site/dist
       - name: Independently validate PDF/A-2b with veraPDF
         timeout-minutes: 3
         run: bash release-assets/validate-pdfa-0192.sh
