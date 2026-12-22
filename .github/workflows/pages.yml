@@ -266,3 +266,5 @@ jobs:
 # Recheck explicitly proportional and stretched image replacement.
 
 # Recheck Romanian recognition in automatic and dedicated modes.
+
+# Revalidate required file identifiers for all three archive types.
