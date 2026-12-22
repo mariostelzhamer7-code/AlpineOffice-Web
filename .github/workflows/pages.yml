@@ -220,3 +220,5 @@ jobs:
 # Recheck original glyph mappings, native wrapping and detailed PDF/A validation.
 
 # Rebuild with published PDF import adapter and portable update endpoint.
+
+# Recheck explicitly proportional and stretched image replacement.
