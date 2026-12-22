@@ -109,6 +109,10 @@ jobs:
           python3 release-assets/apply-0183.py site/dist
           node --check site/dist/assets/index-*-0183.js
           node --check site/dist/sw.js
+          python3 release-assets/apply-0184.py site/dist
+          node --check site/dist/assets/index-*-0184.js
+          node --check site/dist/assets/odt-0184.js
+          node --check site/dist/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
