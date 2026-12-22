@@ -1,0 +1,44 @@
+/* Theme-specific chrome only. Document content and printed colors are not inverted. */
+/* @DARK@ is expanded for explicit dark mode and system dark mode. */
+@DARK@ {
+  --text:#edf4fc; --muted:#b9cbdd; --surface:#182b3f; --translucent:#172c41f5;
+  --line:#456078; --background:#101f30; --stage:#102334; --primary:#1263b5;
+}
+@DARK@ :is(.ribbon-tabs,.toolbar,.statusbar,.sheet-tabs,.work-title,.doc-tabs,dialog,.panel,.alp-file-toolbar,.writer-toolbar) {color:var(--text)}
+@DARK@ :is(.ribbon-tabs,.toolbar,.writer-toolbar,.alp-file-toolbar,dialog,.panel) :is(input:not([type=color]),select,textarea):not(.alp-pdf-inline-editor) {color:var(--text);background:var(--surface);border-color:var(--line)}
+@DARK@ :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
+@DARK@ :is(.writer-tile-icon,.start-icon,.format-sample,.writer-group-launcher,.writer-ribbon-display,.alp-file-back,.alp-file-icon,.alp-work-save) {color:color-mix(in srgb,var(--module,#4da8ed) 50%,#f4f9ff)}
+@DARK@ :is(.writer-toolbar,.ribbon-tabs,.toolbar) button:not(:disabled):hover {border-color:#6b91b6}
+@DARK@ .writer-ribbon-tabs button[aria-pressed=true] {color:var(--text)}
+@DARK@ :is(.writer-heading-sample,.writer-custom-style-preview) {background:#f5f8fc;color:#172f47}
+@DARK@ .writer-preview-band {color:var(--muted)}
+@DARK@ .alp-virtual-page-label {color:var(--muted)}
+@DARK@ :is(.writer-ruler,.alp-vertical-ruler) {color:#223b50;color-scheme:light}
+@DARK@ .alp-table-grid .alp-table-cell.chosen {color:#163d60}
+@DARK@ .alp-clipart-card:hover,@DARK@ .alp-clipart-card:focus-visible {color:#12375c}
+@DARK@ .alp-review-warning {color:#ffd58b}
+@DARK@ .alp-review-meta-row span:nth-child(2) {color:#ffb1b1}
+@DARK@ .alp-review-meta-row span:nth-child(3) {color:#9ce7b4}
+@DARK@ .alp-graphic-preview {color:#172f47}
+@DARK@ .alp-status-zoom button:hover {color:#154578}
+@DARK@ .sheet th {background:#243a50;color:var(--text);border-color:var(--line)}
+@DARK@ .sheet td {background:#fff;color:#172f47}
+@DARK@ .sheet td input {background:#fff;color:#172f47;color-scheme:light}
+@DARK@ :is(.paper,.note,.drawing,.alp-virtual-page,.alp-template-mini,.alp-design-preview,.alp-review-block-preview,.alp-section-edit,.alp-pdf-paper,.alp-pdf-sign-pad) {color-scheme:light}
+@DARK@ :is(.paper,.note) :is(input,textarea)::placeholder {color:#60738b}
+@DARK@ :is(.note,.paper) :is(input,textarea) {color:inherit}
+@DARK@ :is(.alp-pdf-stage,.alp-pdf-sidebar,.alp-pdf-properties,.alp-pdf-home-grid>section,.alp-pdf-recent,.alp-pdf-action) {background:var(--surface);color:var(--text);border-color:var(--line)}
+@DARK@ .alp-pdf-stage {background:var(--stage)}
+@DARK@ :is(.alp-pdf-home-grid p,.alp-pdf-action small,.alp-pdf-action>svg:last-child,.alp-pdf-muted,.alp-pdf-empty,.alp-pdf-properties p,.alp-pdf-properties small,.alp-pdf-side-title button,.alp-pdf-thumbs button) {color:var(--muted)}
+@DARK@ :is(.alp-pdf-tool svg,.alp-pdf-home-grid>section>svg) {color:#ffabb9}
+@DARK@ :is(.alp-pdf-workspace>.ribbon-tabs button[aria-pressed=true],.alp-pdf-workspace .alp-pdf-edit-primary,.alp-pdf-file-toolbar .alp-file-icon,.alp-pdf-action-icon) {background:#512d42;color:#ffc6d1!important;border-color:#ad6075}
+@DARK@ .alp-pdf-workspace .alp-pdf-edit-primary[aria-pressed=true] {background:#64354a!important;color:#ffe1e7!important}
+@DARK@ .alp-pdf-thumbs button[aria-current=page] {background:#344359;color:#ffc6d1;border-color:#e18b9e}
+@DARK@ .alp-pdf-open-card.over {background:#512d42}
+@DARK@ .alp-pdf-inline-editor {background:#fff!important;color-scheme:light;color:#172f47}
+@DARK@ .alp-reader {background:var(--stage)}
+@DARK@ .alp-reader-toolbar {background:var(--surface);color:var(--text);border-color:var(--line)}
+@DARK@ .alp-reader-toolbar button {background:#263e56;color:#edf4fc;border-color:var(--line)}
+@DARK@ :is(.alp-pdf-form,.alp-pdf-properties) :is(input:not([type=color]),select,textarea) {background:#15283a;color:var(--text);border-color:var(--line)}
+@DARK@ .alp-pdf-paper {background:#fff;color:#172f47}
+@DARK@ .alp-pdf-thumbs canvas {background:#fff}
