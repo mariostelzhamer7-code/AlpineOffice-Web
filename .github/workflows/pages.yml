@@ -160,3 +160,5 @@ jobs:
 # Recheck decoration dialogs after switching tools.
 
 # Recheck object selection against all text blocks.
+
+# Validate the explicit object picker.
