@@ -1,0 +1,78 @@
+/* Distinct AlpineOffice workspace – coral PDF accent, cool blue surfaces. */
+.suite.suite-pdf{height:100dvh;min-height:0;overflow:hidden}
+.suite.suite-pdf>main{height:100%;min-height:0;overflow:hidden}
+.suite.suite-pdf .alp-pdf-workspace{min-height:0;overflow:hidden}
+.alp-pdf-workspace>.work-title{padding:.32rem .8rem;min-height:40px;gap:.55rem;flex-shrink:0;border-bottom:1px solid var(--line)}
+.alp-pdf-workspace>.work-title img{width:28px;height:28px}
+.alp-pdf-workspace>.work-title h1{font-size:.92rem;margin:0}
+.alp-pdf-workspace>.work-title small{font-size:.72rem}
+.alp-pdf-workspace>.work-title>div{display:flex;align-items:center;gap:.65rem;min-width:0}
+.alp-pdf-workspace>.ribbon-tabs{display:flex;gap:.3rem;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:.2rem .65rem 0;flex-shrink:0}
+.alp-pdf-workspace>.ribbon-tabs button{min-width:auto;padding:.45rem .8rem;font-size:.82rem;white-space:nowrap;border-radius:.35rem .35rem 0 0}
+.alp-pdf-workspace>.ribbon-tabs button[aria-pressed=true]{color:#a62239;background:#fbe9ed;border-bottom:2px solid #cf3446}
+.alp-pdf-workspace>.toolbar{flex-shrink:0;display:flex;flex-wrap:nowrap;align-items:stretch;gap:0;overflow-x:auto;scrollbar-width:thin;min-height:82px;padding:.3rem .6rem;border-bottom:1px solid var(--line)}
+.alp-pdf-toolgroup{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;flex:0 0 auto;padding:0 .45rem;border-right:1px solid var(--line)}
+.alp-pdf-toolgroup:last-child{border-right:0}
+.alp-pdf-toolrow{display:flex;align-items:stretch;gap:.15rem;flex:1}
+.alp-pdf-toolgroup>small{text-align:center;color:var(--muted);font-size:.66rem;line-height:1.2;padding:.16rem 0 0}
+.alp-pdf-tool{display:grid!important;grid-template-rows:23px auto;align-content:center;justify-items:center;gap:.25rem;min-width:62px;max-width:100px;padding:.25rem .4rem!important;border:1px solid transparent!important;background:transparent!important;line-height:1.12;white-space:normal!important;text-align:center;border-radius:6px;color:var(--text);font-size:.72rem!important}
+.alp-pdf-tool svg{width:23px;height:23px;color:#b72c42}
+.alp-pdf-tool:hover:not(:disabled),.alp-pdf-tool[aria-pressed=true]{background:color-mix(in srgb,#cf3446 10%,var(--surface))!important;border-color:#cf344648!important;box-shadow:none!important}
+.alp-pdf-tool:disabled{opacity:.42;cursor:not-allowed}
+.alp-pdf-workspace>.work-body{overflow:hidden;flex:1 1 0;min-height:0}
+.alp-pdf-stage{height:100%;min-height:0;min-width:0;background:#e6ebf0;color:#142b41;overflow:hidden}
+.alp-pdf-stage [hidden]{display:none!important}
+.alp-pdf-home{height:100%;overflow:auto;max-width:1120px;margin:auto;padding:clamp(16px,3vw,34px);display:flex;flex-direction:column;gap:18px}
+.alp-pdf-home h3{margin:0;font-size:1.04rem}
+.alp-pdf-welcome{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:linear-gradient(115deg,#112b47,#294967);color:white;border-radius:14px;padding:24px 28px;min-height:142px}
+.alp-pdf-welcome h2{font-size:clamp(25px,3vw,39px);line-height:1.1;margin:.3rem 0}
+.alp-pdf-welcome p{margin:0;color:#e5edf5}
+.alp-pdf-welcome .alp-pdf-kicker{font-size:.68rem;letter-spacing:.13em;color:#d0dce8}
+.alp-pdf-brandmark{display:grid;place-items:center;flex:none;width:84px;height:84px;border-radius:18px;background:#cf3446;color:#fff;font-size:1.65rem;letter-spacing:-.03em;font-weight:800;box-shadow:0 7px 20px #0003}
+.alp-pdf-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.alp-pdf-home-grid>section{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;padding:1.2rem;background:#fff;border:1px solid #d5dee7;border-radius:12px;min-height:156px}
+.alp-pdf-home-grid>section>svg{width:28px;height:28px;color:#b92740}
+.alp-pdf-home-grid p{margin:0 0 .45rem;color:#5d7084;font-size:.85rem}
+.alp-pdf-open-card.over{outline:2px dashed #c32b40;background:#fff1f4}
+.alp-pdf-home .primary{background:#b92940;border-color:#b92940;color:#fff}
+.alp-pdf-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.alp-pdf-action{display:flex!important;align-items:center;gap:.7rem;text-align:left;background:#fff;border:1px solid #d5dee7;padding:12px;border-radius:9px;min-width:0;color:#142b41}
+.alp-pdf-action-icon{display:grid;place-items:center;background:#fce9ed;color:#b62a40;width:38px;height:38px;border-radius:9px;flex:none}
+.alp-pdf-action svg,.alp-pdf-recent svg{width:22px;height:22px;flex:none}
+.alp-pdf-action>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.alp-pdf-action small{color:#60748a;white-space:normal;line-height:1.25;font-size:.73rem}
+.alp-pdf-action>svg:last-child{width:16px;color:#708499}
+.alp-pdf-recents{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.alp-pdf-recent{background:#fff;border:1px solid #d5dee7;display:flex;align-items:center;gap:.5rem;min-width:0;padding:12px;text-align:left;color:#142b41}
+.alp-pdf-recent span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alp-pdf-muted{color:#627489;font-size:.84rem;margin:0}
+.alp-pdf-viewer{height:100%;min-height:0;display:flex;align-items:stretch;overflow:hidden}
+.alp-pdf-sidebar,.alp-pdf-properties{display:flex;flex-direction:column;background:#f7f9fc;border-right:1px solid #d3dce6;width:158px;flex:0 0 158px;min-height:0;overflow:hidden}
+.alp-pdf-properties{width:232px;flex-basis:232px;border-right:0;border-left:1px solid #d3dce6;padding:0 12px 12px;gap:12px;overflow:auto}
+.alp-pdf-side-title{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:.62rem .7rem;border-bottom:1px solid #e0e6ed;font-size:.79rem;font-weight:650}
+.alp-pdf-side-title button{padding:1px 5px;line-height:1;background:transparent;color:#4d6277;border:0}
+.alp-pdf-thumbs{overflow:auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:10px 6px}
+.alp-pdf-thumbs button{display:grid;justify-items:center;gap:5px;width:132px;padding:6px;background:transparent;border:1px solid transparent;border-radius:7px;color:#32485f;font-size:.73rem}
+.alp-pdf-thumbs button[aria-current=page]{background:#e8edf5;border-color:#c44559;color:#992b3d}
+.alp-pdf-thumbs canvas{background:#fff;box-shadow:0 1px 5px #142b4130;max-width:110px;max-height:138px}
+.alp-pdf-scroll{flex:1;min-width:0;min-height:0;overflow:auto;padding:24px;display:block;background:linear-gradient(130deg,#dce4ec,#e8edf2);overscroll-behavior:contain}
+.alp-pdf-paper{position:relative;margin:0 auto 24px;box-shadow:0 3px 14px #25344730;background:#fff;flex:none}
+.alp-pdf-paper canvas{display:block;max-width:none;max-height:none}
+.alp-pdf-overlay{position:absolute;inset:0;pointer-events:none}
+.alp-pdf-overlay[data-tool]:not([data-tool=pointer]){pointer-events:auto;cursor:crosshair;touch-action:none}
+.alp-pdf-selection{position:absolute;pointer-events:none;border:1px dashed #cf3446;background:#cf344619}
+.alp-pdf-empty{text-align:center;color:#50657b;margin:25px auto}
+.alp-pdf-properties label,.alp-pdf-form label{display:grid;gap:5px;font-size:.8rem;color:inherit}
+.alp-pdf-properties p,.alp-pdf-properties small{font-size:.78rem;color:#53697e;line-height:1.45;margin:0}
+.alp-pdf-properties input,.alp-pdf-properties textarea,.alp-pdf-form input:not([type=checkbox]),.alp-pdf-form select{width:100%;min-width:0;box-sizing:border-box}
+.alp-pdf-form{display:grid;gap:12px;padding:4px;max-height:65vh;overflow:auto}
+.alp-pdf-search-results{display:grid;gap:5px}
+.alp-pdf-workspace>.statusbar{flex-shrink:0;position:relative;bottom:auto;min-height:33px;padding:3px 10px;display:flex;gap:9px;flex-wrap:wrap;font-size:.74rem}
+.alp-pdf-nav{display:flex;align-items:center;gap:5px;margin-left:auto}
+.alp-pdf-nav button{min-width:24px;height:25px;padding:0 4px;line-height:1}
+.alp-pdf-nav input[type=number]{width:49px;min-height:24px;padding:2px 3px;text-align:center}
+.alp-pdf-nav input[type=range]{width:clamp(60px,10vw,130px);accent-color:#c23549}
+.alp-pdf-nav span{white-space:nowrap}
+.suite.suite-pdf>main>footer{position:relative;bottom:auto;flex-shrink:0}
+@media(max-width:850px){.alp-pdf-sidebar{width:120px;flex-basis:120px}.alp-pdf-thumbs button{width:110px}.alp-pdf-thumbs canvas{max-width:92px}.alp-pdf-properties{width:190px;flex-basis:190px}.alp-pdf-scroll{padding:14px}.alp-pdf-workspace>.toolbar{min-height:75px}}
+@media(max-width:600px){.suite.suite-pdf{display:flex;flex-direction:column}.suite.suite-pdf>main{height:auto;flex:1}.suite.suite-pdf>.sidebar{flex-shrink:0}.alp-pdf-home{padding:12px;gap:14px}.alp-pdf-welcome{padding:16px;min-height:104px}.alp-pdf-brandmark{width:54px;height:54px;border-radius:12px;font-size:1.15rem}.alp-pdf-home-grid{grid-template-columns:1fr 1fr}.alp-pdf-home-grid>section{padding:12px;min-height:0}.alp-pdf-home-grid h3{font-size:.9rem}.alp-pdf-home-grid p{font-size:.75rem}.alp-pdf-actions{grid-template-columns:1fr}.alp-pdf-sidebar{width:78px;flex-basis:78px}.alp-pdf-thumbs button{width:68px}.alp-pdf-thumbs canvas{max-width:58px}.alp-pdf-side-title{font-size:.7rem;padding:6px}.alp-pdf-properties{position:absolute;right:4px;bottom:75px;width:min(210px,72vw);max-height:40vh;z-index:10;box-shadow:0 4px 20px #182f4850;border:1px solid #ccd5de;border-radius:8px;flex:none}.alp-pdf-scroll{padding:10px}.alp-pdf-workspace>.statusbar{gap:4px}.alp-pdf-nav{margin-left:0}.alp-pdf-status{font-size:.68rem}}
