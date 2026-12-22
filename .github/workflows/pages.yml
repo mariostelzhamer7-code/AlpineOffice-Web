@@ -173,12 +173,19 @@ jobs:
           node --check site/dist/assets/pdf-edit-0195.js
           node --check site/dist/assets/pdf-extra-0195.js
           node --check site/dist/sw.js
+          python3 release-assets/apply-0196.py site/dist release-assets
+          node --check site/dist/assets/index-*-0196.js
+          node --check site/dist/assets/alpinepdf-0196.js
+          node --check site/dist/assets/pdf-edit-0196.js
+          node --check site/dist/assets/pdf-extra-0196.js
+          node --check site/dist/assets/pdf-graphics-0196.js
+          node --check site/dist/sw.js
       - name: Test PDF extended native editing and navigation consistency
         run: |
           npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME_PATH"
-          node release-assets/qa-pdf-0195.cjs site/dist
+          node release-assets/qa-pdf-0196.cjs site/dist
       - name: Independently validate PDF/A-2b with veraPDF
         timeout-minutes: 3
         run: bash release-assets/validate-pdfa-0192.sh
