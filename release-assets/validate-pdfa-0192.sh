@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Only a generated QA fixture is mounted, read-only. No user PDFs or secrets.
-docker pull verapdf/cli:v1.30.2
-docker run --rm --network none -v "$PWD/qa-results:/data:ro" verapdf/cli:v1.30.2 --flavour 2b --format xml /data/archive.pdf > qa-results/pdfa-validation.xml
+image=verapdf/cli@sha256:d5ee329657cf9bc4b2400392dd54c7d0a0ce9980ff6fa2da5590eebeec007cdb
+docker pull "$image"
+status=0
+docker run --rm --network none -v "$PWD/qa-results:/data:ro" "$image" --flavour 2b --format xml /data/archive.pdf > qa-results/pdfa-validation.xml || status=$?
+echo "VERAPDF exit code: $status"
+head -c 10000 qa-results/pdfa-validation.xml || true
+echo
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
 root=ET.parse('qa-results/pdfa-validation.xml').getroot()
