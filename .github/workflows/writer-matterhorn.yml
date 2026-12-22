@@ -138,3 +138,5 @@ jobs:
 # Retry with address block menu and selection assertion.
 
 # Retry image test through the compact ribbon popover.
+
+# Dialog-scoped image wrapping.
