@@ -129,3 +129,5 @@ jobs:
 # Third pass: layout dialog scope and import notices.
 
 # Retry actual native print or second format-painter click.
+
+# Repeat Fram after adapting test to soft hyphens.
