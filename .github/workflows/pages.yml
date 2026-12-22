@@ -174,3 +174,5 @@ jobs:
 # Validate the explicit object picker.
 
 # Recheck inline editing and unambiguous regression-test selectors.
+
+# Recheck direct image movement with visible scroll target and signature.
