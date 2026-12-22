@@ -113,6 +113,13 @@ jobs:
           node --check site/dist/assets/index-*-0184.js
           node --check site/dist/assets/odt-0184.js
           node --check site/dist/sw.js
+          npm pack pdfjs-dist@5.6.205 --silent
+          mkdir pdfjs-dependency
+          tar -xzf pdfjs-dist-5.6.205.tgz -C pdfjs-dependency
+          python3 release-assets/apply-0185.py site/dist release-assets pdfjs-dependency/package
+          node --check site/dist/assets/index-*-0185.js
+          node --check site/dist/assets/alpinepdf-0185.js
+          node --check site/dist/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
