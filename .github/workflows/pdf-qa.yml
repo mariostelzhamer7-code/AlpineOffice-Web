@@ -130,14 +130,11 @@ jobs:
         if: always()
         run: |
           python3 - <<'PY'
-          from PIL import Image
-          import base64,io,pathlib
-          for name in ['pdf-home.png','pdf-editor.png']:
+          import base64,pathlib
+          for name in ['pdf-home.jpg','pdf-editor.jpg']:
               p=pathlib.Path('qa-results')/name
               if not p.exists(): continue
-              im=Image.open(p).convert('RGB');im.thumbnail((1100,800))
-              b=io.BytesIO();im.save(b,format='JPEG',quality=52)
-              text=base64.b64encode(b.getvalue()).decode()
+              text=base64.b64encode(p.read_bytes()).decode()
               for i in range(0,len(text),3000): print('PDF_SCREEN',name,i//3000,text[i:i+3000])
           PY
       - name: Upload QA report and screenshots
@@ -148,4 +145,5 @@ jobs:
           path: |
             qa-results/report.json
             qa-results/*.png
+            qa-results/*.jpg
           if-no-files-found: warn
