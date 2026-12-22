@@ -2,7 +2,7 @@
 import {loadScript,renderPageImage} from './pdf-tools-0192.js';
 const base=new URL('./pdf-tools/',import.meta.url);
 export const languages=[['auto','Automatisch (5 Sprachen)'],['deu','Deutsch'],['eng','Englisch'],['ron','Rumänisch'],['pol','Polnisch'],['ukr','Ukrainisch'],['deu+eng','Deutsch + Englisch']];
-const autoLanguages='deu+eng+ron+pol+ukr';
+const autoLanguages='ron+deu+eng+pol+ukr';
 async function createWorker(lang,progress){
  if(!languages.some(([l])=>l===lang))throw Error('Nicht unterstützte OCR-Sprache.');
  await loadScript('pdf-tools/tesseract.min.js');
