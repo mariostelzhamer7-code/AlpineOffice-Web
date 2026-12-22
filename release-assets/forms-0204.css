@@ -1,0 +1,8 @@
+.alp-pdf-form-layer{position:absolute;inset:0;pointer-events:none;z-index:7}
+.alp-pdf-form-layer[hidden]{display:none}
+.alp-pdf-form-layer .alp-pdf-form-widget{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:1px 3px;border:1px solid #2877b8;border-radius:2px;background:#f3f9ff;color:#152637;font-family:Arial,sans-serif;line-height:1.15;min-width:0;min-height:0;resize:none;box-shadow:none}
+.alp-pdf-form-layer .alp-pdf-form-widget:focus{outline:2px solid #1766c2;outline-offset:1px}
+.alp-pdf-form-layer .alp-pdf-form-widget[aria-invalid=true]{border:2px solid #c62931;background:#fff2f2}
+.alp-pdf-form-layer .alp-pdf-form-widget:disabled{background:#e8edf2;color:#435469;opacity:1}
+.alp-pdf-form-layer input[type=checkbox],.alp-pdf-form-layer input[type=radio]{appearance:auto;accent-color:#1766c2;padding:0}
+.alp-pdf-form-status{white-space:normal;overflow-wrap:anywhere}
