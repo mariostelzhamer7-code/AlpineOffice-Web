@@ -109,13 +109,16 @@ jobs:
           python3 release-assets/apply-0183.py site/dist
           node --check site/dist/assets/index-*-0183.js
           node --check site/dist/sw.js
+          python3 release-assets/apply-0184.py site/dist
+          node --check site/dist/assets/index-*-0184.js
+          node --check site/dist/assets/odt-0184.js
       - name: Install browser test dependencies
         run: npm install --no-save --no-package-lock playwright-core@1.51.1 jszip@3.10.1 pdfjs-dist@3.11.174
       - name: Run release qualification
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME_PATH"
-          node release-assets/qa-0183.cjs site/dist
+          node release-assets/qa-0184.cjs site/dist
       - name: Upload QA report only
         if: always()
         uses: actions/upload-artifact@v4
