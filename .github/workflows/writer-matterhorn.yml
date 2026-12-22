@@ -136,3 +136,5 @@ jobs:
 # Repeat Fram after adapting test to soft hyphens.
 
 # Retry with address block menu and selection assertion.
+
+# Retry image test through the compact ribbon popover.
