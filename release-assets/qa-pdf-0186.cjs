@@ -26,8 +26,8 @@ await run('Einheitliche Suite-Navigation Writer und PDF',async p=>{
  for(const width of [1920,1440,1366,1024,768,650,390]){
   await p.setViewportSize({width,height:900});await tabs.getByRole('button',{name:'Textdokument',exact:true}).click();await p.locator('.suite-writer').waitFor();
   const writer=await metrics();
-  await tabs.getByRole('button',{name:'AlpinePDF-Test',exact:true}).click();await status(p,1,3);
-  const pdf=await metrics();assert.deepEqual(pdf,writer,'Viewport '+width+': '+JSON.stringify({writer,pdf}));
+  await tabs.getByRole('button',{name:'AlpinePDF-Test',exact:true}).click();await p.getByText(/Seite 1 von 3 ·/).waitFor();await p.locator('.alp-pdf-paper:not([hidden]) canvas').waitFor();await p.waitForFunction(()=>{const c=document.querySelector('.alp-pdf-paper:not([hidden]) canvas');return c&&c.width>20&&c.height>20&&c.getContext('2d').getImageData(10,10,1,1).data[3]>0});
+  const pdf=await metrics();console.log('NAV '+width+' '+JSON.stringify({writer,pdf}));assert.deepEqual(pdf,writer,'Viewport '+width+': '+JSON.stringify({writer,pdf}));
   if(width>700)assert.ok(pdf.width<70,'Expected compact rail: '+pdf.width);
   assert.equal(await p.locator('.alp-pdf-sidebar').isVisible(),true,'Separate PDF thumbnail panel remains visible');
  }
