@@ -134,3 +134,5 @@ jobs:
 # Retry actual native print or second format-painter click.
 
 # Repeat Fram after adapting test to soft hyphens.
+
+# Retry with address block menu and selection assertion.
