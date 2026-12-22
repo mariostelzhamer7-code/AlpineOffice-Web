@@ -195,3 +195,5 @@ jobs:
 # Recheck inline editing and unambiguous regression-test selectors.
 
 # Recheck direct image movement with visible scroll target and signature.
+
+# Recheck original glyph mappings, native wrapping and detailed PDF/A validation.
