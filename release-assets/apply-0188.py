@@ -10,6 +10,9 @@ rules='''
 .alp-pdf-form textarea{width:100%;min-width:0;box-sizing:border-box}
 .alp-pdf-form .alp-pdf-form{max-height:none;overflow:visible;padding:0;gap:8px}
 .alp-pdf-workspace .alp-pdf-tool{min-width:56px;padding-inline:.25rem!important}
+.alp-pdf-object-list{display:grid;gap:4px;max-height:140px;overflow:auto;padding:2px}
+.alp-pdf-object-choice{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;padding:6px 8px}
+.alp-pdf-object-choice[aria-pressed=true]{border-color:#b72c42;background:#fbe9ed;color:#8f2336}
 '''
 css.write_text(css.read_text()+'\n'+rules)
 renames={p.name:p.name.replace('-0187.','-0188.') for p in (js,css)}
