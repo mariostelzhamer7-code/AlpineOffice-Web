@@ -18,7 +18,10 @@ replace('function alpQueueRecovery(doc){if(doc.kind!=="writer"||typeof doc.data?
 replace('if(old[0]?.doc?.updated===snapshot.updated)return;const versions=[{saved:now,doc:snapshot},...old].slice(0,3);while(versions.length>1&&JSON.stringify(versions).length>8000000)versions.pop();store.put({key,versions},key)','if(!force&&old[0]?.doc?.updated===snapshot.updated)return;const versions=[{saved:now,doc:snapshot},...old].slice(0,isPdf?2:3);while(versions.length>1&&(isPdf?versions.reduce((n,v)=>n+(v.doc.data.pdf?.length||0),0)>100*1024*1024:JSON.stringify(versions).length>8000000))versions.pop();store.put({key,versions},key)')
 replace('Bis zu drei Wiederherstellungspunkte pro Writer-Dokument, im Abstand von mindestens einer Minute (je Fassung maximal 4 MB).','Bis zu drei Writer-Sicherungen (je 4 MB) oder zwei PDF-Sicherungen (abhängig von Dateigröße und Speicherplatz), mindestens eine Minute zwischen automatischen Sicherungen.')
 replace('await Un(i),q.set(i.id,i),Gn(i.id)}function $','await Un(i),q.set(i.id,i),e==="pdf"&&alpQueueRecovery(i),Gn(i.id)}function $')
-replace('importPdf:async(bytes,title)=>','snapshot:()=>{alpQueueRecovery(n,true);Z("Sicherungsstand angefordert. Öffne Wiederherstellung zur Kontrolle.")},recover:()=>alpRecoveryDialog(),importPdf:async(bytes,title)=>')
+if 'importPdf:async(bytes,title)=>' in s:
+ replace('importPdf:async(bytes,title)=>','snapshot:()=>{alpQueueRecovery(n,true);Z("Sicherungsstand angefordert. Öffne Wiederherstellung zur Kontrolle.")},recover:()=>alpRecoveryDialog(),importPdf:async(bytes,title)=>')
+else:
+ replace('importPdf:alpOpenPdfBytes','snapshot:()=>{alpQueueRecovery(n,true);Z("Sicherungsstand angefordert. Öffne Wiederherstellung zur Kontrolle.")},recover:()=>alpRecoveryDialog(),importPdf:alpOpenPdfBytes')
 # Avoid expensive regular expression checking very large imported recovery snapshots; bound data length.
 replace('typeof e.pdf==="string"&&/^(?:[\\w+/]{4})*(?:[\\w+/]{2}==|[\\w+/]{3}=)?$/.test(e.pdf)','typeof e.pdf==="string"&&e.pdf.length<=84*1024*1024&&e.pdf.length%4===0&&/^[A-Za-z0-9+/]*={0,2}$/.test(e.pdf)')
 # Preserve approximate source font size on single-line reconstructed Word paragraphs.
