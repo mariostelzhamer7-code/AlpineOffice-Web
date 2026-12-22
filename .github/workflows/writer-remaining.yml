@@ -138,3 +138,5 @@ jobs:
 # Retry with address block menu and selection assertion.
 
 # Dialog-scoped address insertion check.
+
+# Capture merge-token diagnostics without recipient data.
