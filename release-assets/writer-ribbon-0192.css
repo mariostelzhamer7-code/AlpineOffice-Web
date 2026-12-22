@@ -1,0 +1,49 @@
+@media screen {
+ .suite.suite-writer .writer-toolbar,.suite.suite-writer .writer-ribbon-tabs {
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab]:not([data-writer-tab="Datei"])>.writer-group{
+  min-inline-size:max-content!important;overflow:clip;box-sizing:border-box;
+ }
+ /* Intrinsic column widths, never assume a label fits a fixed 65px cell. */
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .writer-group-controls{
+  grid-auto-columns:max-content!important;column-gap:8px;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .alp-compact-insert-group .writer-group-controls{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:start!important;min-width:max-content;gap:3px!important;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .alp-compact-insert-group .writer-group-controls>.alp-large{
+  height:46px!important;min-height:46px!important;width:auto!important;min-width:max-content!important;flex:none;box-sizing:border-box;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .alp-compact-insert-group .writer-group-controls>.alp-insert-more{
+  height:23px!important;min-height:23px!important;min-width:max-content!important;flex:none;white-space:nowrap!important
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Einfügen"] .alp-compact-insert-group .alp-ribbon-caption{
+  white-space:nowrap!important;overflow:visible!important;max-width:none!important;
+ }
+ /* Layout: a 2x2 field block followed by its own column for commands. */
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Layout"] .writer-group[data-group="Absatz"] .writer-group-controls{
+  display:grid!important;grid-auto-flow:column!important;grid-template-columns:max-content max-content!important;
+  grid-template-rows:repeat(3,23px)!important;gap:2px 10px!important;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Layout"] .writer-group[data-group="Absatz"] .writer-group-controls>.writer-layout-fields{
+  display:grid!important;grid-column:1!important;grid-row:1 / span 3!important;grid-template-columns:repeat(2,max-content)!important;
+  grid-template-rows:repeat(2,27px)!important;grid-auto-flow:row!important;gap:3px 8px!important;
+  min-width:max-content!important;align-content:start!important;align-items:center!important;overflow:visible;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Layout"] .writer-layout-fields label{
+  display:flex!important;white-space:nowrap!important;min-width:max-content!important;gap:4px;line-height:1.15;font-size:12px!important
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Layout"] .writer-layout-fields input {
+  flex:none!important;width:54px!important;min-width:54px!important;height:25px!important;min-height:25px!important;box-sizing:border-box;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Layout"] .writer-group[data-group="Absatz"] .writer-group-controls>button{
+  grid-column:2!important;grid-row:auto!important;min-width:max-content!important;white-space:nowrap!important;
+ }
+ .suite.suite-writer .writer-toolbar[data-writer-tab]:not([data-writer-tab="Datei"]):not([data-writer-tab="Start"]) .writer-group-controls>button:not(.alp-large):not(.alp-design-card){
+  min-width:max-content;box-sizing:border-box;
+ }
+ /* Help is intentionally a distributed row, not a min-content command list. */
+ .suite.suite-writer .writer-toolbar[data-writer-tab="Hilfe"] .writer-group-controls>button{min-width:0!important}
+}
