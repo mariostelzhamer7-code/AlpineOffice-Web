@@ -44,10 +44,15 @@ async function main(){
  await run('Matterhorn – Originalbilder, Bildgröße, Umfluss und Rahmen',async(p)=>{
  await openFile(p,sourceStatus.get('Matterhorn'));for(const [id,prefix] of [['Mountain','ist mit 4478'],['Climbers','Seit 1857'],['Train','Ein Beispiel dafür']]){
  await pick(p,prefix,prefix,true);await tab(p,'Einfügen');const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'Bild einfügen').click()]);await chooser.setFiles(sourceStatus.get(id));await ed(p).locator('img').last().waitFor();
- const im=ed(p).locator('img').last();await im.click();await btn(p,'Bildwerkzeuge').click();await btn(p,'Bild formatieren').click();await p.getByLabel('Bildhöhe (cm)').fill('8');if(id!=='Train'){await dialog(p).getByLabel('Textumfluss',{exact:true}).selectOption('front');await p.getByLabel('Horizontaler Abstand (cm)').fill('8')}await btn(p,'Anwenden').click();assert.equal(await im.evaluate(x=>x.style.height),'8cm');
+ const im=ed(p).locator('img').last();await im.click();await btn(p,'Bildwerkzeuge').click();await btn(p,'Bild formatieren').click();await p.getByLabel('Bildhöhe (cm)').fill('8');if(id!=='Train'){await dialog(p).getByLabel('Textumfluss',{exact:true}).selectOption('front');await p.getByLabel('Horizontaler Abstand (cm)').fill('8')}await dialog(p).getByRole('button',{name:'Bestätigen',exact:true}).click();assert.equal(await im.evaluate(x=>x.style.height),'8cm');
  if(id!=='Climbers'){if(!await btn(p,'Bildformatvorlagen').isVisible())await btn(p,'Bildwerkzeuge').click();await btn(p,'Bildformatvorlagen').click();await btn(p,'Blauer Rahmen').click();assert.equal(await im.getAttribute('data-alp-image-style'),'blue')}
  }
  assert.equal(await ed(p).locator('img').count(),3);await tab(p,'Start');const f=await download(p,'Word-Datei (.docx)','Matterhorn-Bilder-QA.docx');const z=await zip(f);const x=await xml(z,'word/document.xml');assert.ok((x.match(/<wp:anchor/g)||[]).length>=2);assert.equal(Object.keys(z.files).filter(n=>n.startsWith('word/media/')&&!n.endsWith('/')).length,3);await openFile(p,f);assert.equal(await ed(p).locator('img').count(),3);return '3 Originalbilder, Höhe 8 cm, 2 vor Text, 2 blaue Rahmen; DOCX enthält native Anker und Bilder';
+ });
+
+ await run('Menüband-Anzeige: Registerkarten, Fokus und Rückkehr',async(p)=>{
+ await create(p);await tab(p,'Start');const toolbar=p.locator('.writer-toolbar'),display=btn(p,'Menüband-Anzeige');
+ assert.ok(await toolbar.isVisible());await display.click();await btn(p,'Nur Registerkarten anzeigen').click();assert.ok(!await toolbar.isVisible());await tab(p,'Start');assert.ok(await toolbar.isVisible());await display.click();await btn(p,'Menüband ausblenden').click();assert.ok(!await toolbar.isVisible());assert.ok(await display.isVisible());await display.click();await btn(p,'Menüband immer anzeigen').click();assert.ok(await toolbar.isVisible());await tab(p,'Datei');await tab(p,'Start');assert.ok(await toolbar.isVisible());return 'Drei Anzeigezustände und Rückkehr aus Datei; tatsächliche Sichtbarkeit geprüft';
  });
  const summary=report.reduce((a,x)=>(a[x.state]=(a[x.state]||0)+1,a),{});console.log('QA SUMMARY '+JSON.stringify(summary));if(summary.FAIL)process.exitCode=1;
 }
