@@ -105,6 +105,10 @@ jobs:
           node --check site/dist/assets/index-*-0181.js
           node --check site/dist/assets/writer-docx*-0180.js
           grep -Fq 'AlpineOffice ist eine österreichische Office-Suite der IT Return GmbH.' site/dist/assets/index-*-0181.js
+          python3 release-assets/apply-0182.py site/dist
+          python3 release-assets/apply-0183.py site/dist
+          node --check site/dist/assets/index-*-0183.js
+          node --check site/dist/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
