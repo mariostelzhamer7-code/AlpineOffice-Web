@@ -195,13 +195,22 @@ jobs:
           node --check site/dist/assets/index-*-0198.js
           node --check site/dist/assets/alpinepdf-0198.js
           node --check site/dist/assets/pdf-forms-0198.js
+      - name: Add Office reconstruction, languages and flag assets
+        run: |
+          npm install --prefix flag-local --no-save --no-package-lock flag-icons@7.3.2
+          python3 release-assets/apply-0199.py site/dist release-assets flag-local/node_modules
+          node --check site/dist/assets/index-*-0199.js
+          node --check site/dist/assets/alpinepdf-0199.js
+          node --check site/dist/assets/pdf-convert-0199.js
+          node --check site/dist/assets/languages-0199.js
       - name: Test PDF extended editing, signatures, forms and navigation
         run: |
           npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME_PATH"
-          QA_ONLY='Formularregeln, Live-Berechnung' node release-assets/qa-pdf-0198.cjs site/dist
-          node release-assets/qa-pdf-0198.cjs site/dist
+          QA_ONLY='Sprachen und Originalflaggen' node release-assets/qa-pdf-0199.cjs site/dist
+          QA_ONLY='Bearbeitbare Office-Rekonstruktion' node release-assets/qa-pdf-0199.cjs site/dist
+          node release-assets/qa-pdf-0199.cjs site/dist
       - name: Independently validate PDF/A-2b with veraPDF
         timeout-minutes: 3
         run: bash release-assets/validate-pdfa-0192.sh
