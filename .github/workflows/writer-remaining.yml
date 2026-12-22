@@ -140,3 +140,5 @@ jobs:
 # Dialog-scoped address insertion check.
 
 # Capture merge-token diagnostics without recipient data.
+
+# Numeric label/value ambiguity corrected in browser test.
