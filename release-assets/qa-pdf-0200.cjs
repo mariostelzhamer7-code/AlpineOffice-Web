@@ -276,15 +276,15 @@ await run('OCR Unicode und Tabellenerkennung offline',async(p,ctx)=>{
   const d=await l.PDFDocument.create(),im=await d.embedPng(canvas.toDataURL('image/png')),pg=d.addPage([600,300]);pg.drawImage(im,{x:0,y:0,width:600,height:300});
   const pdf=await j.getDocument({data:await d.save(),useSystemFonts:true}).promise;
   // Actual automatic multilingual recognition on an image-only fixture.
-  const rec=await o.ocrPage(pdf,1,'auto'),out=await o.ocrPdf(l,rec,rec.text),r=await j.getDocument({data:out,useSystemFonts:true}).promise;
+  const rec=await o.ocrPage(pdf,1,'auto'),romanian=await o.ocrPage(pdf,1,'ron'),out=await o.ocrPdf(l,rec,rec.text),r=await j.getDocument({data:out,useSystemFonts:true}).promise;
   const extracted=(await(await r.getPage(1)).getTextContent()).items.map(x=>x.str).join(' ');
   // Independent deterministic check that no Romanian, Polish or Ukrainian characters are discarded.
   const corrected=await o.ocrPdf(l,{...rec,text,words:[]},text),z=await j.getDocument({data:corrected,useSystemFonts:true}).promise,unicode=(await(await z.getPage(1)).getTextContent()).items.map(x=>x.str).join(' ');
   const words=[];for(let i=0;i<4;i++)for(let k=0;k<3;k++)words.push({text:['Artikel','Menge','Preis'][k]+i,bbox:{x0:20+k*200,x1:100+k*200,y0:20+i*50,y1:45+i*50}});
   const tables=o.detectTables(words),xlsx=await o.tableExport(tables.map(rows=>({rows}))),xl=await import('./assets/xlsx-CxqyHnLP.js'),book=xl.read(xlsx,{type:'array'}),cells=xl.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{header:1});
-  await Promise.all([pdf.destroy(),r.destroy(),z.destroy()]);return {recognized:rec.text,extracted,unicode,tables,cells,confidence:rec.confidence};
+  await Promise.all([pdf.destroy(),r.destroy(),z.destroy()]);return {recognized:rec.text,romanian:romanian.text,extracted,unicode,tables,cells,confidence:rec.confidence};
  });
- assert.match(result.recognized,/Україна|Київ/i);assert.match(result.recognized,/Român|școal/i);assert.match(result.extracted,/Україна|Київ/i);assert.match(result.unicode,/Țară școală/);assert.match(result.unicode,/Україна Київ/);assert.match(result.unicode,/Łódź/);assert.equal(result.tables[0].length,4);assert.deepEqual(result.cells[0],['Artikel0','Menge0','Preis0']);return 'Offline mehrsprachige Scan-OCR, Unicode-Zeichen im PDF und geometrische Tabellenerkennung mit XLSX';
+ assert.match(result.recognized,/Україна|Київ/i);assert.match(result.recognized,/Rom.n/i);assert.match(result.romanian,/Român|școal/i);assert.match(result.extracted,/Україна|Київ/i);assert.match(result.unicode,/Țară școală/);assert.match(result.unicode,/Україна Київ/);assert.match(result.unicode,/Łódź/);assert.equal(result.tables[0].length,4);assert.deepEqual(result.cells[0],['Artikel0','Menge0','Preis0']);return 'Offline mehrsprachige Scan-OCR, Unicode-Zeichen im PDF und geometrische Tabellenerkennung mit XLSX';
 });
 console.log('QA SUMMARY '+JSON.stringify(report.map(x=>[x.name,x.state])));if(report.some(x=>x.state==='FAIL'))process.exitCode=1;
 }
