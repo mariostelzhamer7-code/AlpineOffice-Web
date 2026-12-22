@@ -142,3 +142,5 @@ jobs:
 # Dialog-scoped image wrapping.
 
 # Check actual confirmation button and ribbon visibility states.
+
+# Check normalized frame style and exact RGB value.
