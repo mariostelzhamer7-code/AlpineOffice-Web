@@ -140,3 +140,5 @@ jobs:
 # Retry image test through the compact ribbon popover.
 
 # Dialog-scoped image wrapping.
+
+# Check actual confirmation button and ribbon visibility states.
