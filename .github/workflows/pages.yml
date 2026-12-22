@@ -120,6 +120,15 @@ jobs:
           node --check site/dist/assets/index-*-0185.js
           node --check site/dist/assets/alpinepdf-0185.js
           node --check site/dist/sw.js
+          python3 release-assets/apply-0186.py site/dist
+          node --check site/dist/assets/index-*-0186.js
+          node --check site/dist/sw.js
+      - name: Test PDF and navigation consistency
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME_PATH"
+          node release-assets/qa-pdf-0186.cjs site/dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
