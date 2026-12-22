@@ -166,3 +166,5 @@ jobs:
 # Recheck object selection against all text blocks.
 
 # Validate the explicit object picker.
+
+# Recheck inline editing and unambiguous regression-test selectors.
