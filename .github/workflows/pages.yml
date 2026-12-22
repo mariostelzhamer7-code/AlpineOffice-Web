@@ -278,3 +278,5 @@ jobs:
 # Revalidate required file identifiers for all three archive types.
 
 # Normalize OCR word spacing in redaction test.
+
+# Audit the virtual page layer behind Writer text and Calc cells.
