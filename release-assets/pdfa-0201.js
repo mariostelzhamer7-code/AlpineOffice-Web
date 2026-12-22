@@ -3,6 +3,7 @@ const srgbICC="AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAWABAAEAAgYWNzcEFQUEwAAAAAA
 export async function archivePdfSearchable(pdf,lib,title,progress,{preserveText=true}={}){
  const out=await lib.PDFDocument.create({updateMetadata:false}),now=new Date(),date=now.toISOString(),name=lib.PDFName.of;
  out.setTitle(title);out.setCreator('AlpineOffice');out.setProducer('AlpineOffice');out.setCreationDate(now);out.setModificationDate(now);
+ const id=lib.PDFHexString.of([...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''));out.context.trailerInfo.ID=out.context.obj([id,id]);
  const icc=out.context.flateStream(Uint8Array.from(atob(srgbICC),c=>c.charCodeAt(0)),{N:3,Alternate:name('DeviceRGB')});
  const iccRef=out.context.register(icc),intent=out.context.obj({Type:name('OutputIntent'),S:name('GTS_PDFA1'),OutputConditionIdentifier:lib.PDFString.of('sRGB'),Info:lib.PDFString.of('sRGB'),DestOutputProfile:iccRef});
  out.catalog.set(name('OutputIntents'),out.context.obj([out.context.register(intent)]));
