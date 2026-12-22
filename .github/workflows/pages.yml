@@ -137,18 +137,25 @@ jobs:
           node --check site/dist/assets/index-*-0189.js
           node --check site/dist/assets/alpinepdf-0189.js
           node --check site/dist/sw.js
-          npm install --prefix pdf-local-tools --no-save --no-package-lock tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/deu@1.0.0 @tesseract.js-data/eng@1.0.0 pptxgenjs@3.12.0
+          npm install --prefix pdf-local-tools --no-save --no-package-lock tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/deu@1.0.0 @tesseract.js-data/eng@1.0.0 pptxgenjs@3.12.0 @arshad-shah/qpdf-wasm@0.1.0 @signpdf/signpdf@3.2.4 @signpdf/signer-p12@3.2.4 @signpdf/placeholder-pdf-lib@3.3.0 node-forge@1.3.3 buffer@6.0.3 pdf-lib@1.17.1 esbuild@0.25.0
           python3 release-assets/apply-0190.py site/dist release-assets pdf-local-tools/node_modules
           node --check site/dist/assets/index-*-0190.js
           node --check site/dist/assets/alpinepdf-0190.js
           node --check site/dist/assets/pdf-tools-0190.js
+          node --check site/dist/sw.js
+          cp release-assets/pdf-sign-0191-entry.js release-assets/pdf-buffer-0191-shim.js pdf-local-tools/
+          pdf-local-tools/node_modules/.bin/esbuild pdf-local-tools/pdf-sign-0191-entry.js --bundle --platform=browser --format=esm --inject:./pdf-local-tools/pdf-buffer-0191-shim.js --outfile=pdf-local-tools/pdf-sign-0191-worker.js
+          python3 release-assets/apply-0191.py site/dist release-assets pdf-local-tools/node_modules
+          node --check site/dist/assets/index-*-0191.js
+          node --check site/dist/assets/alpinepdf-0191.js
+          node --check site/dist/assets/pdf-tools-0191.js
           node --check site/dist/sw.js
       - name: Test PDF extended native editing and navigation consistency
         run: |
           npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME_PATH"
-          node release-assets/qa-pdf-0190.cjs site/dist
+          node release-assets/qa-pdf-0191.cjs site/dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
