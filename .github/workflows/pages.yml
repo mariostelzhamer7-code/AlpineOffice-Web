@@ -340,3 +340,5 @@ jobs:
 # Recheck native paragraph compatibility and PDF navigation.
 
 # Verify fragmented invoice recipient text and native object editing.
+
+# Revalidate inherited font state across BT/ET and version-dependent update test.
