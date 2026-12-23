@@ -34,8 +34,9 @@ function decodeString(s){
  if(s[0]==='('){let v=s.slice(1,-1),out=[];for(let i=0;i<v.length;i++){let c=v[i];if(c!=='\\'){out.push(c.charCodeAt(0)&255);continue}c=v[++i];if(c==='\r'){if(v[i+1]==='\n')i++;continue}if(c==='\n')continue;if(/[0-7]/.test(c||'')){let o=c;while(o.length<3&&/[0-7]/.test(v[i+1]||''))o+=v[++i];out.push(parseInt(o,8)&255);continue}out.push(({n:10,r:13,t:9,b:8,f:12})[c]??(c||'').charCodeAt(0))}return new TextDecoder('windows-1252').decode(Uint8Array.from(out))}return null
 }
 const winAnsi=new Map();for(let i=32;i<256;i++){const ch=new TextDecoder('windows-1252').decode(Uint8Array.of(i));if(!/[\u0000-\u001f\u007f-\u009f\ufffd]/.test(ch))winAnsi.set(ch,i.toString(16).padStart(2,'0'))}const winAnsiCode=ch=>winAnsi.get(ch);
-function positionedRuns(ts,resources,lib,parent,items,baseColor){
- let font=null,size=0,color=baseColor.slice(),colorOp=null,tm=identity.slice(),line=identity.slice(),leading=0,sp={tc:0,tw:0,tz:100},positioned=false,results=[];
+function positionedRuns(ts,resources,lib,parent,items,baseColor,state={}){
+ let font=state.font||null,size=state.size||0,color=baseColor.slice(),colorOp=state.colorOp||null,tm=identity.slice(),line=identity.slice(),leading=state.leading||0,sp={tc:0,tw:0,tz:100,...state.spacing},positioned=false,results=[];
+ if(state.tr||state.ts)return [];
  const t=ts.map(x=>x.t),numbers=(i,n)=>t.slice(i,i+n).length===n&&t.slice(i,i+n).every(x=>number.test(x));
  const move=(x,y)=>{line=matrix(line,[1,0,0,1,x,y]);tm=line.slice();positioned=true};
  for(let i=1;i<t.length-1;){let n=0;if(t[i].startsWith('/')&&number.test(t[i+1])&&t[i+2]==='Tf'){font=t[i];size=+t[i+1];i+=3;continue}
@@ -61,9 +62,10 @@ function positionedRuns(ts,resources,lib,parent,items,baseColor){
 
  }return results
 }
-function parseText(t,resources,lib,parent,items,baseColor=[0,0,0]){
+function parseText(t,resources,lib,parent,items,baseColor=[0,0,0],state={}){
  if(t[0]!=='BT'||t.at(-1)!=='ET')return null;
- let font,sz,tm=identity.slice(),line=identity.slice(),leading=0,color=baseColor.slice(),spacing={tc:0,tw:0,tz:100},seen=false,shown=[],empty=[],i=1;
+ let font=state.font,sz=state.size,tm=identity.slice(),line=identity.slice(),leading=state.leading||0,color=baseColor.slice(),spacing={tc:0,tw:0,tz:100,...state.spacing},seen=false,shown=[],empty=[],i=1;
+ if(state.tr||state.ts)return null;
  const numbers=(n)=>t.slice(i,i+n).length===n&&t.slice(i,i+n).every(v=>number.test(v));
  const move=(x,y)=>{line=matrix(line,[1,0,0,1,x,y]);tm=line.slice()};
  while(i<t.length-1){
@@ -128,7 +130,7 @@ function contentStreams(doc,p,lib){const contents=p.node.get(lib.PDFName.of('Con
 export function scanNativeObjects(doc,p,lib,kind,items=[],options={}){
  const resources=p.node.Resources();if(!resources)return [];const matches=[],refs=contentStreams(doc,p,lib);
  // Track graphics state across adjacent content streams, including outer q/cm wrappers.
- let ctm=identity.slice(),stack=[],valid=true,fillColor=[0,0,0],marked=[];const hasLayers=doc.catalog.has(lib.PDFName.of("OCProperties"));
+ let ctm=identity.slice(),stack=[],valid=true,fillColor=[0,0,0],marked=[],textState={spacing:{tc:0,tw:0,tz:100}};const hasLayers=doc.catalog.has(lib.PDFName.of("OCProperties"));
  for(let stream=0;stream<refs.length;stream++){try{const st=doc.context.lookup(refs[stream]);const data=st instanceof lib.PDFRawStream?lib.decodePDFRawStream(st).decode():st instanceof lib.PDFContentStream?st.getUnencodedContents():null;if(!data){valid=false;if(hasLayers)break;continue}if(data.length>8*1024*1024){valid=false;if(hasLayers)break;continue}const s=binaryString(data),ts=tokens(s);if(!ts){valid=false;if(hasLayers)break;continue}
  const emit=(match,a,b)=>{if(!match||!valid)return;const original=s.slice(a,b);let layer={};if(hasLayers&&marked.length){if(!options.assignLayer||marked.length!==1)return;const m=marked[0],end=ts.findIndex(t=>t.start>=b);if(!m.key||m.stream!==stream||m.next!==a||end<0||ts[end].t!=='EMC')return;layer={layerKey:m.key,wrapperStart:m.start,wrapperEnd:ts[end].end,wrapperOriginal:s.slice(m.start,ts[end].end)}}if(options.assignLayer&&(/\b(?:BDC|BMC|EMC)\b/.test(original)))return;matches.push({...match,...layer,stream,ref:String(refs[stream]),start:a,end:b,original})};
  // Our text boxes carry layout metadata in a PDF comment; the visible text remains native.
@@ -137,13 +139,29 @@ export function scanNativeObjects(doc,p,lib,kind,items=[],options={}){
  for(let i=0;i<ts.length;i++){const t=ts[i].t;
   if(t==='BDC'||t==='BMC'){const simple=t==='BDC'&&ts[i-2]?.t==='/OC'&&ts[i-1]?.t.startsWith('/');marked.push({key:simple?ts[i-1].t:null,start:simple?ts[i-2].start:ts[i].start,next:ts[i+1]?.start,stream});operands=[]}
   else if(t==='EMC'){if(!marked.length){valid=false;continue}marked.pop();operands=[]}
-  else if(t==='q'){stack.push({ctm:ctm.slice(),fillColor:fillColor.slice(),start:i,stream,valid});operands=[]}
-  else if(t==='Q'){const prev=stack.pop();if(!prev){valid=false;continue}if(['image','vector','graphic'].includes(kind)&&prev.stream===stream&&prev.valid){const a=prev.start,t=ts.slice(a,i+1).map(z=>z.t),obj=(kind!=='vector'?parseImage(t,resources,lib,prev.ctm):null)||(kind!=='image'?parseVector(t,prev.ctm):null);if(obj&&(!hasLayers||!t.some(v=>v==='BDC'||v==='BMC'||v==='EMC')))emit({...obj,depth:stack.length},ts[a].start,ts[i].end)}ctm=prev.ctm;fillColor=prev.fillColor;valid=prev.valid;operands=[]}
+  else if(t==='q'){stack.push({ctm:ctm.slice(),fillColor:fillColor.slice(),textState:{...textState,spacing:{...textState.spacing}},start:i,stream,valid});operands=[]}
+  else if(t==='Q'){const prev=stack.pop();if(!prev){valid=false;continue}if(['image','vector','graphic'].includes(kind)&&prev.stream===stream&&prev.valid){const a=prev.start,t=ts.slice(a,i+1).map(z=>z.t),obj=(kind!=='vector'?parseImage(t,resources,lib,prev.ctm):null)||(kind!=='image'?parseVector(t,prev.ctm):null);if(obj&&(!hasLayers||!t.some(v=>v==='BDC'||v==='BMC'||v==='EMC')))emit({...obj,depth:stack.length},ts[a].start,ts[i].end)}ctm=prev.ctm;fillColor=prev.fillColor;textState=prev.textState;valid=prev.valid;operands=[]}
   else if(t==='cm'){if(operands.length===6&&operands.every(v=>number.test(v)))ctm=matrix(ctm,operands.map(Number));else valid=false;operands=[]}
-  else if(t==='rg'&&operands.length===3){fillColor=operands.map(Number);operands=[]}
-  else if(t==='g'&&operands.length===1){fillColor=Array(3).fill(+operands[0]);operands=[]}
-  else if(t==='k'&&operands.length===4){const [c,m,y,k]=operands.map(Number);fillColor=[1-Math.min(1,c+k),1-Math.min(1,m+k),1-Math.min(1,y+k)];operands=[]}
-  else if(t==='BT'){let j=i+1;while(j<ts.length&&ts[j].t!=='ET')j++;if(j===ts.length){valid=false;break}if(kind==='text'){const block=ts.slice(i,j+1),obj=parseText(block.map(x=>x.t),resources,lib,ctm,items,fillColor);if(obj)emit(obj,ts[i].start,ts[j].end);else if(!options.assignLayer)for(const run of positionedRuns(block,resources,lib,ctm,items,fillColor))emit(run,run.start,run.end)}i=j;operands=[]}
+  else if(t==='rg'&&operands.length===3){fillColor=operands.map(Number);textState.colorOp=operands.join(' ')+' rg';operands=[]}
+  else if(t==='g'&&operands.length===1){fillColor=Array(3).fill(+operands[0]);textState.colorOp=operands[0]+' g';operands=[]}
+  else if(t==='k'&&operands.length===4){const [c,m,y,k]=operands.map(Number);fillColor=[1-Math.min(1,c+k),1-Math.min(1,m+k),1-Math.min(1,y+k)];textState.colorOp=operands.join(' ')+' k';operands=[]}
+  else if(t==='BT'){let j=i+1;while(j<ts.length&&ts[j].t!=='ET')j++;if(j===ts.length){valid=false;break}
+   const block=ts.slice(i,j+1),bt=block.map(x=>x.t);
+   if(kind==='text'){const obj=parseText(bt,resources,lib,ctm,items,fillColor,textState);if(obj)emit(obj,ts[i].start,ts[j].end);else if(!options.assignLayer)for(const run of positionedRuns(block,resources,lib,ctm,items,fillColor,textState))emit(run,run.start,run.end)}
+   // PDF text graphics state (font, size, spacing, leading and paint) survives ET/BT.
+   // Track only actual tokens, never glyph bytes; q/Q above saves/restores the state.
+   for(let k=1;k<bt.length-1;k++){const op=bt[k],v=Number(bt[k-1]);
+    if(op==='Tf'&&bt[k-2]?.startsWith('/')&&Number.isFinite(v)){textState.font=bt[k-2];textState.size=v}
+    else if(['Tc','Tw','Tz'].includes(op)&&Number.isFinite(v))textState.spacing[op.toLowerCase()]=v;
+    else if(op==='TL'&&Number.isFinite(v))textState.leading=v;
+    else if(op==='TD'&&Number.isFinite(v))textState.leading=-v;
+    else if(['Tr','Ts'].includes(op)&&Number.isFinite(v))textState[op.toLowerCase()]=v;
+    else if(op==='"'&&number.test(bt[k-3]||'')&&number.test(bt[k-2]||'')){textState.spacing.tw=+bt[k-3];textState.spacing.tc=+bt[k-2]}
+    else if(op==='rg'&&bt.slice(k-3,k).every(x=>number.test(x))){fillColor=bt.slice(k-3,k).map(Number);textState.colorOp=bt.slice(k-3,k+1).join(' ')}
+    else if(op==='g'&&Number.isFinite(v)){fillColor=Array(3).fill(v);textState.colorOp=bt.slice(k-1,k+1).join(' ')}
+    else if(op==='k'&&bt.slice(k-4,k).every(x=>number.test(x))){const [c,m,y,k0]=bt.slice(k-4,k).map(Number);fillColor=[1-Math.min(1,c+k0),1-Math.min(1,m+k0),1-Math.min(1,y+k0)];textState.colorOp=bt.slice(k-4,k+1).join(' ')}
+   }i=j;operands=[]}
+
   else if(number.test(t))operands.push(t);else operands=[];
  }
  }catch{/* unknown stream or resources; do not modify */valid=false;if(hasLayers)break}}
@@ -349,7 +367,7 @@ function independentObject(o,resourceName=o.fontKey||o.name,delta=[0,0]){
  const alias=(src,old,name)=>{if(!old||old===name)return src;let result=src;const ts=tokens(src);if(!ts)throw Error('PDF-Ressource kann nicht eindeutig kopiert werden.');for(const t of ts.filter(t=>t.t===old).reverse())result=result.slice(0,t.start)+name+result.slice(t.end);return result};
  if(o.kind==='text'){
   if(o.nativeRun){const sp=o.spacing||{};source=['BT',resourceName+' '+fmt(o.size)+' Tf',fmt(sp.tc||0)+' Tc',fmt(sp.tw||0)+' Tw',fmt(sp.tz??100)+' Tz','0 Tr','0 Ts',o.tm.map(fmt).join(' ')+' Tm',o.showOriginal||o.original,'ET'].join('\n')}
-  else source=alias(source,o.fontKey,resourceName);
+  else {source=alias(source,o.fontKey,resourceName);const sp=o.spacing||{};source=source.replace(/^BT\b/,'BT\n'+resourceName+' '+fmt(o.size)+' Tf\n'+fmt(sp.tc||0)+' Tc\n'+fmt(sp.tw||0)+' Tw\n'+fmt(sp.tz??100)+' Tz\n'+fmt(o.step||o.size*1.25)+' TL')}
   source=rgbOperator(o.color)+'\n'+source;
  }else if(o.kind==='image')source=alias(source,o.name,resourceName);
  return 'q\n'+parent.map(fmt).join(' ')+' cm\n'+source+'\nQ';
