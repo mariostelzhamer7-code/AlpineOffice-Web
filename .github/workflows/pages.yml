@@ -272,6 +272,7 @@ jobs:
           npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME_PATH"
+          QA_ONLY='Empfängerblock' node release-assets/qa-pdf-0209.cjs site/dist
           QA_ONLY='Professionelle PDF-Objekte' node release-assets/qa-pdf-0209.cjs site/dist
           QA_ONLY='Gemischt formatierter Textblock' node release-assets/qa-pdf-0209.cjs site/dist
           QA_ONLY='Direkte Bildfunktionen' node release-assets/qa-pdf-0209.cjs site/dist
@@ -337,3 +338,5 @@ jobs:
 # Audit the virtual page layer behind Writer text and Calc cells.
 
 # Recheck native paragraph compatibility and PDF navigation.
+
+# Verify fragmented invoice recipient text and native object editing.
