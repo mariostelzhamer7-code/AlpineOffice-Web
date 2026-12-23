@@ -313,3 +313,5 @@ jobs:
 # Normalize OCR word spacing in redaction test.
 
 # Audit the virtual page layer behind Writer text and Calc cells.
+
+# Recheck native paragraph compatibility and PDF navigation.
