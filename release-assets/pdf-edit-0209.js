@@ -35,21 +35,30 @@ function decodeString(s){
 }
 const winAnsi=new Map();for(let i=32;i<256;i++){const ch=new TextDecoder('windows-1252').decode(Uint8Array.of(i));if(!/[\u0000-\u001f\u007f-\u009f\ufffd]/.test(ch))winAnsi.set(ch,i.toString(16).padStart(2,'0'))}const winAnsiCode=ch=>winAnsi.get(ch);
 function positionedRuns(ts,resources,lib,parent,items,baseColor){
- let font=null,size=0,color=baseColor.slice(),tm=identity.slice(),line=identity.slice(),leading=0,sp={tc:0,tw:0,tz:100},positioned=false,results=[];
+ let font=null,size=0,color=baseColor.slice(),colorOp=null,tm=identity.slice(),line=identity.slice(),leading=0,sp={tc:0,tw:0,tz:100},positioned=false,results=[];
  const t=ts.map(x=>x.t),numbers=(i,n)=>t.slice(i,i+n).length===n&&t.slice(i,i+n).every(x=>number.test(x));
  const move=(x,y)=>{line=matrix(line,[1,0,0,1,x,y]);tm=line.slice();positioned=true};
  for(let i=1;i<t.length-1;){let n=0;if(t[i].startsWith('/')&&number.test(t[i+1])&&t[i+2]==='Tf'){font=t[i];size=+t[i+1];i+=3;continue}
- if(numbers(i,3)&&t[i+3]==='rg'){color=t.slice(i,i+3).map(Number);i+=4;continue}
- if(numbers(i,1)&&t[i+1]==='g'){color=Array(3).fill(+t[i]);i+=2;continue}
+ if(numbers(i,3)&&t[i+3]==='rg'){color=t.slice(i,i+3).map(Number);colorOp=t.slice(i,i+4).join(' ');i+=4;continue}
+ if(numbers(i,1)&&t[i+1]==='g'){color=Array(3).fill(+t[i]);colorOp=t.slice(i,i+2).join(' ');i+=2;continue}
+ if(numbers(i,4)&&t[i+4]==='k'){const [c,m,y,k]=t.slice(i,i+4).map(Number);color=[1-Math.min(1,c+k),1-Math.min(1,m+k),1-Math.min(1,y+k)];colorOp=t.slice(i,i+5).join(' ');i+=5;continue}
  if(numbers(i,1)&&['Tc','Tw','Tz'].includes(t[i+1])){sp[t[i+1].toLowerCase()]=+t[i];i+=2;continue}
  if(numbers(i,1)&&['Tr','Ts'].includes(t[i+1])&&+t[i]===0){i+=2;continue}
  if(numbers(i,1)&&t[i+1]==='TL'){leading=+t[i];i+=2;continue}
  if(numbers(i,6)&&t[i+6]==='Tm'){tm=t.slice(i,i+6).map(Number);line=tm.slice();positioned=true;i+=7;continue}
  if(numbers(i,2)&&['Td','TD'].includes(t[i+2])){if(t[i+2]==='TD')leading=-Number(t[i+1]);move(+t[i],+t[i+1]);i+=3;continue}
  if(t[i]==='T*'){move(0,-leading);i++;continue}
- if((t[i].startsWith('<')||t[i].startsWith('('))&&t[i+1]==='Tj')n=2;else if(t[i]==='['){const end=t.indexOf(']',i+1);if(end>i&&t[end+1]==='TJ')n=end+2-i}
- if(!n||!font||!size||!positioned)return [];const synthetic=['BT',...color.map(String),'rg',font,String(size),'Tf',String(sp.tc),'Tc',String(sp.tw),'Tw',String(sp.tz),'Tz',...tm.map(String),'Tm',...t.slice(i,i+n),'ET'];
- const obj=parseText(synthetic,resources,lib,parent,items,baseColor);if(obj)results.push({...obj,nativeRun:true,start:ts[i].start,end:ts[i+n-1].end});positioned=false;i+=n
+ // Several consecutive show commands form one line, e.g. a name split into
+ // kerning fragments by an ERP PDF generator. Preserve the whole source span.
+ const showAt=j=>{if((t[j]?.startsWith('<')||t[j]?.startsWith('('))&&t[j+1]==='Tj')return {n:2,parts:[t[j]]};if(t[j]==='['){const end=t.indexOf(']',j+1);if(end>j&&t[end+1]==='TJ'&&t.slice(j+1,end).every(v=>number.test(v)||v.startsWith('<')||v.startsWith('(')))return {n:end+2-j,parts:t.slice(j+1,end)}}return null};
+ let first=showAt(i),preShow='',headShow=null;
+ if(!first&&(t[i]?.startsWith('<')||t[i]?.startsWith('('))&&t[i+1]==="'"){move(0,-leading);first={n:2,parts:[t[i]]};preShow='T*';headShow=t[i]+' Tj'}
+ if(!first&&numbers(i,2)&&(t[i+2]?.startsWith('<')||t[i+2]?.startsWith('('))&&t[i+3]==='"'){sp.tw=+t[i];sp.tc=+t[i+1];move(0,-leading);first={n:4,parts:[t[i+2]]};preShow=t[i]+' Tw '+t[i+1]+' Tc T*';headShow=t[i+2]+' Tj'}
+ if(!first||!font||!size||!positioned)return [];let parts=first.parts.slice();n=first.n;let more;while((more=showAt(i+n))){parts.push(...more.parts);n+=more.n}
+ const showOriginal=headShow?headShow+' '+t.slice(i+first.n,i+n).join(' '):null;
+ const synthetic=['BT',...color.map(String),'rg',font,String(size),'Tf',String(sp.tc),'Tc',String(sp.tw),'Tw',String(sp.tz),'Tz',...tm.map(String),'Tm','[',...parts,']','TJ','ET'];
+ const obj=parseText(synthetic,resources,lib,parent,items,baseColor);if(obj)results.push({...obj,colorOp,preShow,showOriginal,nativeRun:true,start:ts[i].start,end:ts[i+n-1].end});positioned=false;i+=n
+
  }return results
 }
 function parseText(t,resources,lib,parent,items,baseColor=[0,0,0]){
@@ -61,6 +70,7 @@ function parseText(t,resources,lib,parent,items,baseColor=[0,0,0]){
   if(t[i]==='T*'){move(0,-leading);empty.push('T*');i++;continue}
   if(numbers(3)&&t[i+3]==='rg'&&!seen){color=t.slice(i,i+3).map(Number);empty.push(...t.slice(i,i+4));i+=4;continue}
   if(numbers(1)&&t[i+1]==='g'&&!seen){color=Array(3).fill(+t[i]);empty.push(...t.slice(i,i+2));i+=2;continue}
+  if(numbers(4)&&t[i+4]==='k'&&!seen){const [c,m,y,k]=t.slice(i,i+4).map(Number);color=[1-Math.min(1,c+k),1-Math.min(1,m+k),1-Math.min(1,y+k)];empty.push(...t.slice(i,i+5));i+=5;continue}
   if(t[i].startsWith('/')&&numbers(0)&&number.test(t[i+1])&&t[i+2]==='Tf'&&!seen){font=t[i];sz=+t[i+1];empty.push(...t.slice(i,i+3));i+=3;continue}
   if(numbers(1)&&['Tc','Tw','Tz'].includes(t[i+1])&&!seen){spacing[t[i+1].toLowerCase()]=+t[i];empty.push(...t.slice(i,i+2));i+=2;continue}
   if(numbers(1)&&['Tr','Ts'].includes(t[i+1])&&!seen&&+t[i]===0){empty.push(...t.slice(i,i+2));i+=2;continue}
@@ -132,6 +142,7 @@ export function scanNativeObjects(doc,p,lib,kind,items=[],options={}){
   else if(t==='cm'){if(operands.length===6&&operands.every(v=>number.test(v)))ctm=matrix(ctm,operands.map(Number));else valid=false;operands=[]}
   else if(t==='rg'&&operands.length===3){fillColor=operands.map(Number);operands=[]}
   else if(t==='g'&&operands.length===1){fillColor=Array(3).fill(+operands[0]);operands=[]}
+  else if(t==='k'&&operands.length===4){const [c,m,y,k]=operands.map(Number);fillColor=[1-Math.min(1,c+k),1-Math.min(1,m+k),1-Math.min(1,y+k)];operands=[]}
   else if(t==='BT'){let j=i+1;while(j<ts.length&&ts[j].t!=='ET')j++;if(j===ts.length){valid=false;break}if(kind==='text'){const block=ts.slice(i,j+1),obj=parseText(block.map(x=>x.t),resources,lib,ctm,items,fillColor);if(obj)emit(obj,ts[i].start,ts[j].end);else if(!options.assignLayer)for(const run of positionedRuns(block,resources,lib,ctm,items,fillColor))emit(run,run.start,run.end)}i=j;operands=[]}
   else if(number.test(t))operands.push(t);else operands=[];
  }
@@ -203,9 +214,9 @@ export async function editNativeText(doc,p,lib,obj,opt){
   const horizontal=near(tm[1],0)&&near(tm[2],0)&&near(parent[1],0)&&near(parent[2],0)&&tm[0]>0&&tm[3]>0&&parent[0]>0&&parent[3]>0,step=(obj.step||obj.size*1.25)*size/obj.size;
   const rows=opt.wrap&&horizontal?wrapMeasured(text,measure,max/scale):text.split(/\r?\n/);
   if(!horizontal&&rows.length>1||rows.length>(Number(opt.maxLines)||Infinity)||horizontal&&(x<crop.x-.01||x+max>crop.x+crop.width+1||y>crop.y+crop.height||y-step*vertical*(rows.length-1)<crop.y+2))throw Error('Der Text passt nicht in den ausgewählten Bereich.');
-  if(rows.length===1&&k===obj.fontKey&&size===obj.size&&x===obj.x&&y===obj.y&&opt.color===obj.color){replaceBlock(doc,p,lib,obj,encode(rows[0])+' Tj');return}
+  if(rows.length===1&&k===obj.fontKey&&size===obj.size&&x===obj.x&&y===obj.y&&opt.color===obj.color){replaceBlock(doc,p,lib,obj,(obj.preShow?obj.preShow+'\n':'')+encode(rows[0])+' Tj');return}
   // The next original run is independently positioned. Restore line matrix, font and color, so Td/T* and following text retain their original state.
-  const source=[k+' '+fmt(size)+' Tf',[c.red,c.green,c.blue].map(fmt).join(' ')+' rg',...rows.map((row,i)=>[...tm.slice(0,4),xy[0]-tm[2]*step*i,xy[1]-tm[3]*step*i].map(fmt).join(' ')+' Tm\n'+encode(row)+' Tj'),tm.map(fmt).join(' ')+' Tm',obj.fontKey+' '+fmt(obj.size)+' Tf',[oldc.red,oldc.green,oldc.blue].map(fmt).join(' ')+' rg'].join('\n');
+  const source=[obj.preShow||'',k+' '+fmt(size)+' Tf',(opt.color===obj.color&&obj.colorOp?obj.colorOp:[c.red,c.green,c.blue].map(fmt).join(' ')+' rg'),...rows.map((row,i)=>[...tm.slice(0,4),xy[0]-tm[2]*step*i,xy[1]-tm[3]*step*i].map(fmt).join(' ')+' Tm\n'+encode(row)+' Tj'),tm.map(fmt).join(' ')+' Tm',obj.fontKey+' '+fmt(obj.size)+' Tf',(obj.colorOp||[oldc.red,oldc.green,oldc.blue].map(fmt).join(' ')+' rg')].join('\n');
   replaceBlock(doc,p,lib,obj,source);return
  }
  if(obj.kind==='textbox'){replaceBlock(doc,p,lib,obj,await boxSource(doc,p,lib,opt));return}
@@ -241,7 +252,7 @@ export async function editTextGroup(doc,p,lib,objects,opt){
  for(const {o,i} of entries.sort((a,b)=>b.i-a.i||b.o.start-a.o.start)){
   const current={...o,ref:String(contentStreams(doc,p,lib)[i])};
   if(o===first)await editNativeText(doc,p,lib,{...current,step:dist/ts.y},{...opt,maxLines:sorted.length});
-  else replaceBlock(doc,p,lib,current,o.nativeRun?'<> Tj':o.empty||'');
+  else replaceBlock(doc,p,lib,current,o.nativeRun?(o.preShow?o.preShow+'\n':'')+'<> Tj':o.empty||'');
  }
 }
 export async function editNativeImage(doc,p,lib,obj,opt){
@@ -292,7 +303,7 @@ export async function editMixedTextBlock(doc,p,lib,entries,anchor,delta,factor=1
  for(const c of changes.sort((a,b)=>b.i-a.i||b.o.start-a.o.start)){
   const o={...c.o,ref:String(contentStreams(doc,p,lib)[c.i])};
   if(c.text===o.text){if(!geom)continue;const local=matrix(inverse(o.parent),matrix(global,o.parent));
-   if(o.nativeRun){const tm=matrix(local,o.tm);replaceBlock(doc,p,lib,o,tm.map(fmt).join(' ')+' Tm\n'+o.original+'\n'+o.tm.map(fmt).join(' ')+' Tm')}
+   if(o.nativeRun){const tm=matrix(local,o.tm);replaceBlock(doc,p,lib,o,(o.preShow?o.preShow+'\n':'')+tm.map(fmt).join(' ')+' Tm\n'+(o.showOriginal||o.original)+'\n'+o.tm.map(fmt).join(' ')+' Tm')}
    else replaceBlock(doc,p,lib,o,(o.empty||'')+'\nq\n'+local.map(fmt).join(' ')+' cm\n'+o.original+'\nQ');
   }else await editNativeText(doc,p,lib,o,{text:c.text,font:o.font,size:c.size,color:o.color,x:c.x,y:c.y,wrap:true,wrapWidth:c.width,maxLines:Math.max(1,o.text.split('\n').length)});
  }
@@ -326,7 +337,7 @@ export function moveNativeObjects(doc,p,lib,entries){
   if(![...box,dx,dy].every(Number.isFinite)||box[0]+dx<crop.x-.2||box[1]+dy<crop.y-.2||box[2]+dx>crop.x+crop.width+.2||box[3]+dy>crop.y+crop.height+.2)throw Error('Die Auswahl würde über den Seitenrand reichen.');
   if(Math.abs(dx)+Math.abs(dy)<.00001)continue;
   const local=matrix(inverse(o.parent),matrix([1,0,0,1,dx,dy],o.parent));
-  const source=o.nativeRun?matrix(local,o.tm).map(fmt).join(' ')+' Tm\n'+o.original+'\n'+o.tm.map(fmt).join(' ')+' Tm':(o.kind==='text'?(o.empty||'')+'\n':'')+'q\n'+local.map(fmt).join(' ')+' cm\n'+o.original+'\nQ';
+  const source=o.nativeRun?(o.preShow?o.preShow+'\n':'')+matrix(local,o.tm).map(fmt).join(' ')+' Tm\n'+(o.showOriginal||o.original)+'\n'+o.tm.map(fmt).join(' ')+' Tm':(o.kind==='text'?(o.empty||'')+'\n':'')+'q\n'+local.map(fmt).join(' ')+' cm\n'+o.original+'\nQ';
   patches.push({i:stream,start:o.start,end:o.end,source});
  }
  writeBatch(doc,p,lib,batch,patches);
@@ -337,7 +348,7 @@ function independentObject(o,resourceName=o.fontKey||o.name,delta=[0,0]){
  let source=o.original;
  const alias=(src,old,name)=>{if(!old||old===name)return src;let result=src;const ts=tokens(src);if(!ts)throw Error('PDF-Ressource kann nicht eindeutig kopiert werden.');for(const t of ts.filter(t=>t.t===old).reverse())result=result.slice(0,t.start)+name+result.slice(t.end);return result};
  if(o.kind==='text'){
-  if(o.nativeRun){const sp=o.spacing||{};source=['BT',resourceName+' '+fmt(o.size)+' Tf',fmt(sp.tc||0)+' Tc',fmt(sp.tw||0)+' Tw',fmt(sp.tz??100)+' Tz','0 Tr','0 Ts',o.tm.map(fmt).join(' ')+' Tm',o.original,'ET'].join('\n')}
+  if(o.nativeRun){const sp=o.spacing||{};source=['BT',resourceName+' '+fmt(o.size)+' Tf',fmt(sp.tc||0)+' Tc',fmt(sp.tw||0)+' Tw',fmt(sp.tz??100)+' Tz','0 Tr','0 Ts',o.tm.map(fmt).join(' ')+' Tm',o.showOriginal||o.original,'ET'].join('\n')}
   else source=alias(source,o.fontKey,resourceName);
   source=rgbOperator(o.color)+'\n'+source;
  }else if(o.kind==='image')source=alias(source,o.name,resourceName);
