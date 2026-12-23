@@ -342,3 +342,5 @@ jobs:
 # Verify fragmented invoice recipient text and native object editing.
 
 # Revalidate inherited font state across BT/ET and version-dependent update test.
+
+# Verify edited address lines whether recognized individually or as a regular paragraph.
